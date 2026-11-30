@@ -21,6 +21,7 @@
   <div class="actions">
     <button class="ghost" id="tourBtn" title="Walk through the system step by step">How it works</button>
     <a class="ghost" id="mlLink" href="/ml" title="The ML pipeline as a live flowchart" style="text-decoration:none;display:inline-flex;align-items:center">ML pipeline</a>
+    <a class="ghost" id="learnLink" href="/learning" title="How the online models improve over time" style="text-decoration:none;display:inline-flex;align-items:center">Learning</a>
     <button class="ghost icon" id="themeBtn" title="Switch light / dark" aria-label="Switch theme">◐</button>
     <button class="ghost icon" id="refreshBtn" title="Fetch fresh market data now" aria-label="Refresh"><span id="refreshIcon">↻</span></button>
   </div>
@@ -82,6 +83,7 @@
         <span id="regimeName">--</span>
         <button class="i" data-info="regime" aria-label="About the regime">i</button>
       </div>
+      <a class="vol-online" id="volOnline" href="/learning" hidden></a>
     </article>
   </section>
 
@@ -137,6 +139,7 @@
 
     <div class="improve" data-tip="limprove" tabindex="0">
       <div class="improve-head"><b>When will it start improving?</b><span id="lEta">--</span></div>
+      <a class="lh-link" href="/learning">See the full learning history, including the volatility model that does improve →</a>
       <div class="bar"><div class="bar-fill good" id="lProg"></div></div>
       <p id="lImproveText">--</p>
     </div>

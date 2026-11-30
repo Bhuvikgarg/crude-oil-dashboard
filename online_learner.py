@@ -179,3 +179,134 @@ class LiveHedge:
             'progress': round(min(1.0, nonoverlap / NEEDED_NONOVERLAP), 4),
             'days_remaining_if_always_on': round(remaining * HORIZON / BARS_PER_DAY),
         }
+
+
+# ---------------------------------------------------------------------------
+# Online volatility model: HAR fitted by recursive least squares
+# ---------------------------------------------------------------------------
+class RLS:
+    """Recursive least squares with a forgetting factor: exact online linear regression.
+    lam = 1 remembers everything; lam = 0.999 gives roughly a 1,000-update memory."""
+
+    def __init__(self, n, lam=1.0, delta=1000.0, w=None, P=None):
+        self.lam = float(lam)
+        self.w = np.zeros(n) if w is None else np.asarray(w, float)
+        self.P = np.eye(n) * delta if P is None else np.asarray(P, float)
+        self.updates = 0
+
+    def predict(self, x):
+        return float(self.w @ x)
+
+    def update(self, x, y):
+        Px = self.P @ x
+        k = Px / (self.lam + x @ Px)
+        self.w = self.w + k * (y - self.w @ x)
+        self.P = (self.P - np.outer(k, Px)) / self.lam
+        self.P = (self.P + self.P.T) / 2           # keep it symmetric (numerical hygiene)
+        self.updates += 1
+
+
+class LiveOnlineHAR:
+    """
+    The HAR volatility model, learning live. Every refresh it predicts the log realised
+    volatility of the next 4 hourly bars; once those 4 bars have closed, it scores that
+    prediction (and the frozen model's) and updates its input weights by RLS.
+    Starts from the state reached after replaying 2.4 years (reports/har_online_init.json).
+    """
+
+    def __init__(self, state_path, init_path):
+        self.state_path, self.lock = state_path, threading.Lock()
+        path = state_path if os.path.exists(state_path) else init_path
+        with open(path) as f:
+            s = json.load(f)
+        self.features, self.eps, self.h = s['features'], s['eps'], s['horizon_bars']
+        self.rls = RLS(len(self.features), s['lambda'], w=s['w'], P=s['P'])
+        self.rls.updates = s.get('updates', 0)
+        self.backtest_updates = s.get('backtest_updates', self.rls.updates)
+        self.pending = s.get('pending', [])
+        self.history = s.get('history', [])
+        self.live = s.get('live', {'n': 0, 'abs_err_online': 0.0, 'abs_err_static': 0.0, 'since': None, 'last': None})
+        self.trained_until = s.get('trained_until')
+        self.last_update = s.get('last_update')
+        self.current = None
+
+    @classmethod
+    def load(cls, root):
+        init = os.path.join(root, 'reports', 'har_online_init.json')
+        if not os.path.exists(init):
+            return None
+        return cls(os.path.join(root, 'state', 'har_online_state.json'), init)
+
+    def _save(self):
+        os.makedirs(os.path.dirname(self.state_path), exist_ok=True)
+        tmp = self.state_path + '.tmp'
+        with open(tmp, 'w') as f:
+            json.dump({'model': 'online HAR (recursive least squares)', 'lambda': self.rls.lam, 'features': self.features,
+                       'eps': self.eps, 'horizon_bars': self.h, 'w': self.rls.w.tolist(), 'P': self.rls.P.tolist(),
+                       'updates': self.rls.updates, 'backtest_updates': self.backtest_updates,
+                       'pending': self.pending[-200:], 'history': self.history[-400:], 'live': self.live,
+                       'trained_until': self.trained_until, 'last_update': self.last_update}, f)
+        os.replace(tmp, self.state_path)
+
+    def observe(self, close, feats, static_log_rv, now=None):
+        """
+        close: WTI hourly closes (pandas Series, time index); feats: dict of HAR inputs for the
+        latest bar (same names as training); static_log_rv: the frozen model's forecast.
+        """
+        now = now or datetime.now(timezone.utc)
+        keys = list(close.index.strftime('%Y-%m-%d %H:%M'))
+        pos = {k: i for i, k in enumerate(keys)}
+        r = np.log(close.to_numpy(float))
+        r = np.diff(r)                                   # r[i-1] = return INTO bar i
+        n = len(keys)
+        x_now = np.array([1.0] + [float(feats[f]) for f in self.features[1:]])
+        with self.lock:
+            changed, keep = False, []
+            for p in self.pending:
+                i = pos.get(p['bar'])
+                # target = realised vol of the 4 bars AFTER bar i; the newest bar may still be forming
+                if i is not None and i + self.h <= n - 2:
+                    y = math.log(math.sqrt(float(np.mean(r[i:i + self.h] ** 2))) + self.eps)
+                    lv = self.live
+                    lv['n'] += 1
+                    lv['abs_err_online'] += abs(y - p['pred'])
+                    if p.get('static') is not None:
+                        lv['abs_err_static'] += abs(y - p['static'])
+                    lv['since'] = lv['since'] or p['bar']
+                    lv['last'] = p['bar']
+                    self.rls.update(np.array(p['x']), y)       # learn only after the outcome exists
+                    self.trained_until = p['bar']
+                    self.last_update = now.strftime('%Y-%m-%d %H:%M UTC')
+                    self.history.append({'t': p['bar'], 'w': [round(v, 5) for v in self.rls.w]})
+                    changed = True
+                elif i is None and (now - datetime.strptime(p['bar'], '%Y-%m-%d %H:%M').replace(tzinfo=timezone.utc)).days >= 5:
+                    changed = True                              # fell out of the data window: drop
+                else:
+                    keep.append(p)
+            self.pending = keep
+            pred = self.rls.predict(x_now)
+            self.current = {'pred': pred, 'feats': x_now.tolist()}
+            latest = keys[-1]
+            if all(p['bar'] != latest for p in self.pending):
+                self.pending.append({'bar': latest, 'x': [round(v, 6) for v in x_now], 'pred': round(pred, 6),
+                                     'static': None if static_log_rv is None else round(float(static_log_rv), 6)})
+                changed = True
+            if changed:
+                self._save()
+
+    def summary(self, price):
+        pred = self.current['pred'] if self.current else None
+        rv_bar = max(math.exp(pred) - self.eps, 0.0) if pred is not None else None
+        lv = self.live
+        return {
+            'algorithm': 'Recursive least squares (online HAR)', 'lambda': self.rls.lam,
+            'expected_move_usd': round(price * rv_bar * math.sqrt(self.h), 2) if rv_bar is not None else None,
+            'expected_move_pct': round(rv_bar * math.sqrt(self.h) * 100, 2) if rv_bar is not None else None,
+            'weights': {f: round(float(w), 4) for f, w in zip(self.features, self.rls.w)},
+            'updates_total': self.rls.updates, 'updates_live': self.rls.updates - self.backtest_updates,
+            'pending': len(self.pending), 'last_update': self.last_update, 'trained_until': self.trained_until,
+            'live': {'n': lv['n'], 'since': lv['since'],
+                     'mae_online': round(lv['abs_err_online'] / lv['n'], 4) if lv['n'] else None,
+                     'mae_static': round(lv['abs_err_static'] / lv['n'], 4) if lv['n'] else None},
+            'history': self.history[-60:],
+        }

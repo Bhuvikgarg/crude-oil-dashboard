@@ -38,6 +38,19 @@ def classic():
 def ml_pipeline():
     return render_template('ml.html')
 
+@app.route('/learning')
+def learning_page():
+    return render_template('learning.html')
+
+@app.route('/api/learning')
+def get_learning():
+    """Learning history of the online models (run `python -m evaluation.learning_history`)."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'reports', 'learning_history.json')
+    if not os.path.exists(path):
+        return jsonify({"success": False, "error": "No learning history yet. Run: python -m evaluation.learning_history"}), 404
+    with open(path) as f:
+        return jsonify({"success": True, "data": json.load(f)})
+
 @app.route('/api/data', methods=['GET'])
 def get_data():
     try:
@@ -73,7 +86,8 @@ def get_status():
     d = engine.cached_data or {}
     s['cache_age_s'] = round(time.time() - engine.last_fetch_time, 1) if engine.cached_data else None
     s['models_loaded'] = {'Platt calibration': engine.calibration is not None, 'HAR volatility': engine.vol_model is not None,
-                          'Hedge learner': engine.learner is not None, 'Measured win rates': engine.playbook is not None}
+                          'Hedge learner': engine.learner is not None, 'Online HAR learner': engine.har_learner is not None,
+                          'Measured win rates': engine.playbook is not None}
     ol = d.get('online_learning') or {}
     s['learner'] = {'last_update': ol.get('last_update'), 'pending': ol.get('pending'), 'updates_live': ol.get('updates_live')}
     return jsonify({"success": True, "data": s})

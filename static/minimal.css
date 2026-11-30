@@ -327,6 +327,11 @@ h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; displ
 .claim-row.old b { text-decoration: line-through; font-weight: 500; }
 
 a.ghost { color: inherit; text-decoration: none; }
+.vol-online { display: block; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); text-decoration: none; padding: 6px 10px; border-radius: 8px; background: var(--bg); }
+.vol-online:hover { color: var(--accent); }
+.vol-online b { color: var(--accent); }
+.lh-link { display: inline-block; font-size: 12.5px; color: var(--accent); text-decoration: none; margin-bottom: 6px; }
+@media (max-width: 600px) { #learnLink { display: none !important; } }
 
 /* ---------- backend card ---------- */
 .backend .head-note { color: var(--ink-2); text-decoration: none; }

@@ -56,3 +56,31 @@ def test_live_scoreboard_counts_calls_before_learning(tmp_path):
     r = lh.live_report()
     assert r['n'] == 1 and r['learned_hits'] == 1 and r['engine_hits'] == 0   # price rose: learned right, engine wrong
     assert 0 < r['progress'] < 1
+
+
+def test_rls_recovers_a_known_linear_rule():
+    from online_learner import RLS
+    rng = np.random.default_rng(0)
+    true_w = np.array([0.5, -2.0, 3.0])
+    rls = RLS(3, lam=1.0)
+    for _ in range(500):
+        x = np.r_[1.0, rng.normal(size=2)]
+        rls.update(x, float(true_w @ x))
+    assert np.allclose(rls.w, true_w, atol=1e-3)
+
+
+def test_online_har_learns_only_after_the_4_bars_close(tmp_path):
+    from online_learner import LiveOnlineHAR
+    feats = ['bias', 'log_rv_1', 'log_rv_4', 'log_rv_24', 'log_rv_96', 'log_ovx', 'hour_sin', 'hour_cos']
+    init = tmp_path / 'init.json'
+    json.dump({'lambda': 1.0, 'features': feats, 'eps': 1e-5, 'horizon_bars': 4, 'w': [0.0] * 8,
+               'P': (np.eye(8) * 1000).tolist(), 'updates': 0}, open(init, 'w'))
+    m = LiveOnlineHAR(str(tmp_path / 'state.json'), str(init))
+    f = {k: 0.1 for k in feats[1:]}
+    idx = pd.date_range('2026-01-05 10:00', periods=3, freq='h', tz='UTC')
+    m.observe(pd.Series([70.0, 70.2, 70.1], index=idx), f, -5.0, now=datetime(2026, 1, 5, 13, tzinfo=timezone.utc))
+    assert m.rls.updates == 0 and len(m.pending) == 1          # prediction stored, answer not known yet
+    idx2 = pd.date_range('2026-01-05 10:00', periods=9, freq='h', tz='UTC')
+    m.observe(pd.Series([70.0, 70.2, 70.1, 70.4, 70.3, 70.6, 70.5, 70.7, 70.8], index=idx2), f, -5.0,
+              now=datetime(2026, 1, 5, 19, tzinfo=timezone.utc))
+    assert m.rls.updates == 1 and m.live['n'] == 1             # 4 later bars closed -> scored, then learned

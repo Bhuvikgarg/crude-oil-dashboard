@@ -39,6 +39,14 @@ class AdvancedOilEngine:
         except Exception as e:
             logging.warning(f"Online learner unavailable: {e}")
             self.learner = None
+        # Online volatility model (HAR by recursive least squares): predicts, then learns from
+        # every 4-hour outcome, so its input weights keep adjusting (evaluation/learning_history.py).
+        try:
+            from online_learner import LiveOnlineHAR
+            self.har_learner = LiveOnlineHAR.load(os.path.dirname(os.path.abspath(__file__)))
+        except Exception as e:
+            logging.warning(f"Online HAR unavailable: {e}")
+            self.har_learner = None
 
     @staticmethod
     def _load_calibration():
@@ -557,6 +565,10 @@ class AdvancedOilEngine:
         if self.vol_model is not None:
             try:
                 data['volatility_forecast'] = self.forecast_volatility(data_bundle["macro_1h"], data['wti']['price'])
+                if self.har_learner is not None and getattr(self, '_har_last', None):
+                    close_v, feats_v, static_v = self._har_last
+                    self.har_learner.observe(close_v, feats_v, static_v)
+                    data['volatility_forecast']['online'] = self.har_learner.summary(data['wti']['price'])
             except Exception as e:
                 logging.warning(f"Volatility forecast skipped: {e}")
         lap('volatility_ms')
@@ -578,7 +590,8 @@ class AdvancedOilEngine:
                      'm15': int(len(data_bundle["cl_15m"])), 'daily': int(len(data_bundle["cl_daily"]))},
             'cache_age_s': 0.0,
             'models_loaded': {'calibration': self.calibration is not None, 'volatility': self.vol_model is not None,
-                              'learner': self.learner is not None, 'playbook': self.playbook is not None},
+                              'learner': self.learner is not None, 'playbook': self.playbook is not None,
+                              'online_har': self.har_learner is not None},
         }
         self.cached_data = data
         self.last_fetch_time = now_ts
@@ -605,6 +618,7 @@ class AdvancedOilEngine:
         x = np.array([feats[f] for f in m['features']])
         z = (x - np.array(m['scaler_mean'])) / np.array(m['scaler_scale'])
         log_rv = float(np.dot(z, m['coef']) + m['intercept'])
+        self._har_last = (close, feats, log_rv)                         # inputs for the online HAR learner
         rv_bar = max(math.exp(log_rv) - m['eps'], 0.0)
         move = price * rv_bar * math.sqrt(m['horizon_bars'])          # 1-sigma move in $ over 4 bars
         cuts = m['percentiles_log_rv_forecast']

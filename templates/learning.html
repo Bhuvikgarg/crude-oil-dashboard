@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learning History</title>
+<meta name="description" content="How PetroSync's online models improve: every model predicts first and learns only after the outcome is known.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='minimal.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='learning.css') }}">
+<script src="{{ url_for('static', filename='vendor/chart-4.4.1.umd.js') }}"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <span class="name">PetroSync</span>
+    <span class="status" id="status"><span class="dot"></span><span id="statusText">Connecting…</span></span>
+  </div>
+  <div class="actions">
+    <a class="ghost" href="/">Dashboard</a>
+    <a class="ghost" href="/ml">ML pipeline</a>
+    <button class="ghost icon" id="themeBtn" title="Switch light / dark" aria-label="Switch theme">◐</button>
+  </div>
+</header>
+
+<main class="lh-main">
+  <section class="lh-intro">
+    <h1>How the models learn, hour by hour</h1>
+    <p>Every model here trains and tests at the same time: it <b>predicts first</b>, waits until the answer exists, then <b>learns from it</b> and adjusts its input weights. So every score on this page is on data the model had not seen.</p>
+    <ol class="loop">
+      <li><span>1</span>Predict the next 4 hours</li>
+      <li><span>2</span>Wait for the 4 bars to close</li>
+      <li><span>3</span>Score the prediction</li>
+      <li><span>4</span>Update the input weights</li>
+    </ol>
+  </section>
+
+  <section class="block live-now">
+    <div class="block-head"><h2>Learning right now</h2><span class="head-note" id="liveMeta">--</span></div>
+    <div class="ln-grid" id="liveGrid"></div>
+  </section>
+
+  <section class="block">
+    <div class="block-head"><h2>1 · Volatility model learning from zero</h2><span class="tag good-tag">improves</span></div>
+    <p class="lead" id="leadZero">--</p>
+    <div class="charts2">
+      <figure><figcaption>Out-of-sample R² since it started (higher is better)</figcaption><div class="cbox"><canvas id="cZero"></canvas></div></figure>
+      <figure><figcaption>Size of its errors, first 2,000 hours (lower is better)</figcaption><div class="cbox"><canvas id="cErr"></canvas></div></figure>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="block-head"><h2>2 · Learning online vs frozen, period by period</h2><span class="tag good-tag">online wins every period</span></div>
+    <p class="lead" id="leadBlocks">--</p>
+    <div class="cbox tall"><canvas id="cBlocks"></canvas></div>
+    <div class="scroll"><table class="lh-table" id="blockTable"></table></div>
+  </section>
+
+  <section class="block">
+    <div class="block-head"><h2>3 · How it changed the weights of its inputs</h2></div>
+    <p class="lead">With a forgetting factor λ = 0.999 the model mostly remembers the last ~1,000 hours, so its weights follow the market. The four volatility windows move together, so a single weight can swing while the forecast stays steady: read the bold <b>total persistence</b> line (their sum) and the fear gauge (OVX). The first ~500 hours, while it learned from zero, are left out.</p>
+    <div class="cbox tall"><canvas id="cWeights"></canvas></div>
+  </section>
+
+  <section class="block">
+    <div class="block-head"><h2>4 · Direction: learning cannot create a signal</h2><span class="tag bad-tag">stays at 50%</span></div>
+    <p class="lead">The same predict-then-learn loop for up/down. Hedge re-weights the 7 pillars; online logistic regression updates 31 feature weights. Both wander around a coin flip for 2.4 years: with no real pattern, more updates only mean more noise.</p>
+    <div class="charts2">
+      <figure><figcaption>Hit rate over the last 500 hours</figcaption><div class="cbox"><canvas id="cHit"></canvas></div></figure>
+      <figure><figcaption>Hedge pillar weights over time</figcaption><div class="cbox"><canvas id="cHedge"></canvas></div></figure>
+    </div>
+  </section>
+
+  <section class="block takeaway">
+    <h2>What this shows</h2>
+    <ul>
+      <li><b>Online learning helps where there is a pattern:</b> the volatility model learned from zero in about 150 hours and, learning every hour, beat the frozen version in every period (lockbox R² <span id="tkOn">--</span> vs <span id="tkSt">--</span>).</li>
+      <li><b>It cannot help where there is none:</b> direction stayed near 50% for both online learners.</li>
+      <li><b>It keeps going live:</b> both learners update on the server after every outcome, and their state is saved so they continue after a restart.</li>
+    </ul>
+  </section>
+
+  <footer class="foot"><span>Replay: <code>python -m evaluation.learning_history</code> · report: reports/LEARNING_HISTORY.md</span><a href="/">Back to the dashboard</a></footer>
+</main>
+
+<script src="{{ url_for('static', filename='learning.js') }}"></script>
+</body>
+</html>

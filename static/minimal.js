@@ -496,6 +496,11 @@ function render() {
     $('volRange').textContent = `Likely range ${usd(v.range_low)} – ${usd(v.range_high)} · ${v.expected_move_pct}%`;
     $('regimeDots').innerHTML = [0, 1, 2, 3, 4].map(i => `<i class="${i <= v.regime_level ? 'on' : ''}"></i>`).join('');
     $('regimeName').textContent = v.regime;
+    const vo = v.online;
+    if (vo && vo.expected_move_usd != null) {
+      $('volOnline').hidden = false;
+      $('volOnline').innerHTML = `Self-learning version: <b>±${usd(vo.expected_move_usd)}</b> · ${vo.updates_total.toLocaleString()} updates, ${vo.updates_live} live · history →`;
+    }
   } else {
     $('volMove').textContent = '--';
     $('volRange').textContent = 'Volatility model not loaded';
