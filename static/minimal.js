@@ -179,7 +179,7 @@ a = −0.00076, b = 0.052</span>
       <p>The slope is almost zero, and slightly negative: high scores were <i>not</i> followed by more rises. So the honest answer is always close to 50%.</p>`,
     live: () => `Score ${sgn(D.sentiment.score)} → raw claim <b>${D.sentiment.bullish_pct}%</b> → calibrated <b>${D.sentiment.calibrated_p_up_4h}%</b>.`,
     from: ['score'], to: ['evaluate'],
-    check: () => ({ tone: 'good', html: 'Brier skill (0 = as good as always saying 50%): raw score <b>−0.079</b> (worse than guessing) → calibrated <b>−0.001</b> on the lockbox. Calibration does not add accuracy, but it stops the dashboard from promising confidence it does not have. It is deployed live.' }),
+    check: () => ({ tone: 'good', html: 'Brier skill (0 = as good as always quoting the historical up-rate), on the lockbox (Apr–Nov 2026): raw score <b>−0.097</b> (worse than guessing) → calibrated <b>−0.001</b>. That is the same as simply quoting the past up-rate (−0.0006). Calibration does not add accuracy, but it stops the dashboard from promising confidence it does not have. It is deployed live.' }),
   },
   regime: {
     stage: 'vol', title: 'Volatility regime',
@@ -348,7 +348,7 @@ overall = 0.25·15m + 0.45·1h + 0.30·daily</span><p>≥ 70 bullish, ≤ 30 bea
     stage: 'evaluate', title: 'Brier skill score',
     what: 'Measures how good the probabilities are, not just the up or down call. 0 means as good as always saying 50%; above 0 is better, below 0 is worse.',
     how: () => '<span class="formula">Brier = average (p − outcome)²\nskill = 1 − Brier / Brier(always 50%)</span>',
-    from: ['prob'], check: () => ({ tone: 'good', html: 'Raw −0.079 → calibrated −0.001: calibration removed the overconfidence.' }),
+    from: ['prob'], check: () => ({ tone: 'good', html: 'Lockbox: raw −0.097 → calibrated −0.001. Calibration removed the overconfidence; it did not add information.' }),
   },
   auc: {
     stage: 'evaluate', title: 'ROC-AUC of the ML models',
@@ -574,7 +574,7 @@ function renderEval() {
   $('evalMeta').textContent = `${M.meta.n_signals.toLocaleString()} hourly decisions · ${M.meta.sample_start.slice(0, 10)} → ${M.meta.sample_end.slice(0, 10)}`;
   const stats = [
     ['hit', 'Direction hit rate', pct(s4.hit_rate), 'coin flip = 50%', ''],
-    ['brier', 'Probability skill', '−0.001', `raw ${s4.probability.brier_skill_score.toFixed(3)} → calibrated`, ''],
+    ['brier', 'Probability skill', '−0.001', 'lockbox: raw −0.097 → calibrated', ''],
     ['auc', 'Best ML direction AUC', auc.toFixed(3), 'random = 0.500', ''],
     ['pf', 'Profit factor', T.profit_factor.toFixed(2), `${T.filled_trades.toLocaleString()} trades · needs > 1`, ''],
     ['volstat', 'Volatility calm vs stormy', '68.7%', 'AUC 0.70 · lockbox', 'hl'],

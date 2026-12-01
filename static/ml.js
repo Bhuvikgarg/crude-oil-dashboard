@@ -156,7 +156,7 @@ const INFO = {
     ml: 'P(up) = 1 / (1 + e^−(a·score + b))\na = −0.00076, b = 0.052',
     io: ['Score', 'P(price higher in 4 h)'],
     live: () => `Raw claim ${D.sentiment.bullish_pct}% → calibrated <b>${D.sentiment.calibrated_p_up_4h}%</b>.`,
-    check: 'Brier skill −0.079 → −0.001 on the lockbox: it removed the overconfidence.',
+    check: 'Lockbox Brier skill −0.097 → −0.001: it removed the overconfidence, but adds no information beyond the past up-rate.',
   },
   hedge: {
     code: 'online_learner.py · LiveHedge.observe() / summary()\nstate: state/online_state.json\nstart: reports/online_state_init.json',

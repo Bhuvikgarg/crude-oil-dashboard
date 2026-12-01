@@ -225,7 +225,7 @@ svg text{fill:var(--muted);font-family:var(--mono);font-size:11px}
     </div>
     <p class="note" id="calNote">–</p>
   </div>
-  <div class="takeaway"><b>Remember</b> Brier skill went from −0.079 (worse than guessing) to −0.001 (as good as the base rate), and calibration error from 0.12 to 0.01. The honest probability stays near 50–52 %.</div>
+  <div class="takeaway"><b>Remember</b> On the lockbox, Brier skill went from −0.097 (worse than guessing) to −0.001 (as good as the base rate), and calibration error from 0.12 to 0.01. The honest probability stays near 50–52 %.</div>
   <label class="check"><input type="checkbox" data-ch="c7">I get it</label>
 </section>
 
@@ -501,7 +501,7 @@ const Q = [
   ['What question does the ML model answer?', ['What will the exact price be tomorrow?', 'Will WTI be higher 4 hours from now?', 'Which market is best to trade?'], 1, 'It is binary classification: up or not up, 4 hours ahead.'],
   ['Why not shuffle the hours randomly into train and test?', ['It is slower', 'Future hours would end up in training and leak the answer', 'Shuffling loses data'], 1, 'Walk-forward keeps every training hour before every test hour.'],
   ['A model gets 51.3 %. What do you need before calling it skill?', ['Nothing, it is above 50 %', 'A test showing it beats what luck and the upward drift can explain', 'A bigger font on the slide'], 1, 'The coin experiment shows 51.3 % is inside the luck band for this many calls.'],
-  ['What did calibration fix?', ['It made predictions more accurate', 'It made the shown probability honest', 'It made the dashboard faster'], 1, 'Brier skill went from −0.079 to −0.001: the probability now matches what happens.'],
+  ['What did calibration fix?', ['It made predictions more accurate', 'It made the shown probability honest', 'It made the dashboard faster'], 1, 'On the lockbox, Brier skill went from −0.097 to −0.001: the probability now matches what happens.'],
   ['Why did Hedge move weight to the dollar and stock pillars?', ['They predict direction best', 'No pillar beats 50 %, and those two rarely make bold calls, so they lose least', 'They have the biggest values'], 1, 'All pillars are right 49–50 % of the time. Cautious votes cost less, so Hedge rewards caution when nothing is predictive.']
 ];
 let score = 0, answered = 0;
