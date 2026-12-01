@@ -118,7 +118,7 @@ footer{font-size:14px;color:var(--mute)}
   </div>
 
   <nav aria-label="Sections">
-   <a href="#is-ml">Is it ML?</a><a href="#learn">How it learns</a><a href="#numbers">Numbers to say</a><a href="#demo">Demo script</a><a href="#goodbad">Good and bad</a><a href="#why">Why these models</a><a href="#fixes">Errors fixed</a><a href="#refs">Papers</a><a href="#viva">Viva questions</a><a href="#tonight">Tonight</a>
+   <a href="#is-ml">Is it ML?</a><a href="#learn">How it learns</a><a href="#improve">Will it improve?</a><a href="#numbers">Numbers to say</a><a href="#demo">Demo script</a><a href="#goodbad">Good and bad</a><a href="#why">Why these models</a><a href="#fixes">Errors fixed</a><a href="#refs">Papers</a><a href="#viva">Viva questions</a><a href="#tonight">Tonight</a>
   </nav>
  </div>
 </header>
@@ -162,6 +162,19 @@ w ← w + k·(y − wᵀx), λ = 0.999</code></div>
    <div class="wbar"><i id="b1" style="background:var(--acc)"></i></div>
    <p id="explain" style="margin-top:10px;font-size:15px"></p>
   </div>
+ </div>
+</div></section>
+
+<section class="band" id="improve" style="padding-top:0"><div class="wrap">
+ <h2>Will the numbers improve as it keeps learning live?</h2>
+ <p class="verdict">Direction: <b>no</b>. Learning adjusts how much to trust each input, and every input is about 50% right, so any mix of them is about 50% right. Volatility: <b>it already improved</b>, and live learning keeps it adapted to the market.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Figure</th><th>Learns live?</th><th>Will it improve?</th><th>Evidence</th></tr></thead>
+  <tbody id="impTable"></tbody>
+ </table></div>
+ <div class="two" style="margin-top:22px">
+  <div class="card"><h3>Why weights cannot create accuracy</h3><p>Hedge guarantees it ends up almost as good as the <b>best single pillar</b>. The best pillar was right 50.4% of the time, so that is the ceiling. Learning can only find information that is already in the inputs.</p></div>
+  <div class="card"><h3>What could make direction improve</h3><ul><li>The market changes and one pillar starts to predict: Hedge moves weight to it automatically. That is what it is for.</li><li>New information, not more updates: an expectation-gap input such as the EIA inventory surprise, or a daily horizon where trends are documented.</li></ul></div>
  </div>
 </div></section>
 
@@ -275,6 +288,16 @@ const seg = (id, set) => $(id).addEventListener('click', e => { const b = e.targ
 seg('outSeg', v => out = v); seg('etaSeg', v => eta = v);
 $('vote').addEventListener('input', upd); $('w0').addEventListener('input', upd); upd();
 
+$('impTable').innerHTML = [
+  ['Rule engine direction 49.6%', 'No, fixed rules', 'No', 'Nothing in it changes'],
+  ['Hedge direction 50.9%', 'Yes, every hour', 'No', '13,432 updates: 50.9% vs 50.9% with hand weights. Even letting weights swing to extremes: 51.8%, AUC 0.505'],
+  ['Online logistic regression 51.5%', 'Yes, every hour', 'No', 'About 11,000 updates, lockbox AUC 0.508'],
+  ['Calibrated probability about 51%', 'No (fitted once)', 'No, by design', 'It reports honesty, not accuracy; it stays near 50% while there is no signal'],
+  ['Confident ML 54.7%', 'No, frozen for the forward test', 'The proof grows, not the number', '56% on 39 live-test calls so far; about 764 needed'],
+  ['Volatility 68.7%, R² 0.22', 'Yes, online HAR', 'Already did, then holds', 'Learned from zero in ~150 h; R² 0.233 vs 0.219 frozen, 6 of 6 periods; plateaus at what the inputs allow'],
+  ['Trade plan profit factor 0.84', 'No, fixed rules', 'Only by redesigning the rules', 'Next: skip trades with reward : risk below 1, size stops from the volatility forecast'],
+].map(([a, b, c, d]) => `<tr><td data-l="Figure"><b>${esc(a)}</b></td><td data-l="Learns?">${esc(b)}</td><td data-l="Improve?" class="${/Already/.test(c) ? 'good' : ''}">${esc(c)}</td><td data-l="Evidence">${esc(d)}</td></tr>`).join('');
+
 $('numTable').innerHTML = [
   ['13,436', 'Hourly decisions replayed, Jul 2024 → Nov 2026, each using only data from before that hour', 'Sample size', 'Does it actually work? (header)'],
   ['51.3%', 'How often the price was higher 4 hours later: the bar to beat', 'Baseline', 'Explain before any accuracy'],
@@ -375,6 +398,7 @@ $('qa').innerHTML = [
   ['What does AUC mean?', 'The chance the model ranks a random “up” hour above a random “down” hour. 0.5 is random, 1.0 perfect. Ours: 0.515 for direction, 0.70 for calm vs stormy.'],
   ['What is Brier skill?', 'How good the probabilities are, compared with always quoting the historical up-rate. 0 means as good as that; below 0 is worse. Raw −0.097, calibrated −0.001 on the lockbox.'],
   ['How does the model learn by itself?', 'Every hour it predicts, waits 4 hours, scores the error and updates. Hedge multiplies each pillar’s weight by e^(−0.01 × loss); the online HAR updates its regression by recursive least squares.'],
+  ['Will direction get better as it keeps learning?', 'No. Learning changes how much it trusts each pillar, and each pillar is about 50% right, so any mix is about 50% right. Hedge guarantees it does almost as well as the best pillar, and the best was 50.4%. Replaying 13,432 updates confirmed it: 50.9% with learned weights, 50.9% with hand weights. Only new information, like an inventory surprise, could change that. Volatility is different: it improved by learning and stays adapted.'],
   ['Why does it learn only once an hour?', 'Learning speed is limited by new answers, not computing. One hourly bar gives one new answer; re-learning it every second would count it many times and make the model overreact.'],
   ['Why is volatility predictable but direction not?', 'The size of moves clusters: autocorrelation of absolute returns is 0.22. Direction has none: −0.008. Big moves follow big moves, but up does not follow up.'],
   ['What is the HAR model?', 'A regression of future volatility on past volatility over several windows (1, 4, 24, 96 hours here) plus OVX and hour of day, from Corsi (2009). Simple, and it matched gradient boosting with 38 features.'],
