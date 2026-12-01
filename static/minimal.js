@@ -548,6 +548,13 @@ function render() {
       <b class="${tf.bias === 'BULLISH' ? 'bull' : tf.bias === 'BEARISH' ? 'bear' : ''}">${tf.bias} · ${tf.score}</b></div>`).join('');
 
   $('updated').textContent = D.timestamp;
+  const names = { '^OVX': 'OVX (oil fear gauge)', 'BZ=F': 'Brent', 'DX-Y.NYB': 'US dollar index', 'RB=F': 'gasoline', 'HO=F': 'heating oil', 'GC=F': 'gold', 'ES=F': 'S&P 500 futures', 'XLE': 'energy stocks ETF' };
+  const dq = Object.keys(D.data_quality || {}).filter(k => D.data_quality[k] === 'daily');
+  const n = $('notice');
+  if (dq.length) {
+    n.hidden = false; n.className = 'notice';
+    n.innerHTML = `<b>Yahoo's hourly feed is unavailable for ${dq.map(k => esc(names[k] || k)).join(', ')}.</b> Using the last daily close instead, so anything that uses it (the fear pillar, the volatility forecast) is a little less precise. Everything else is live.`;
+  } else { n.hidden = true; }
 }
 
 function renderReality() {
@@ -864,13 +871,18 @@ async function load(force = false) {
   try {
     const r = await fetch(force ? '/api/refresh' : '/api/data', { method: force ? 'POST' : 'GET' });
     const j = await r.json();
-    if (!j.success) throw new Error(j.error || 'failed');
+    if (!j.success) throw new Error(j.error || 'The server could not load market data');
     D = j.data;
     render();
     status('live', `Live · ${D.timestamp.slice(11, 16)} UTC`);
     if (currentKey) openInfo(currentKey);
   } catch (e) {
     status('err', D ? 'Offline · showing last data' : 'Could not load market data');
+    if (!D) {
+      const n = $('notice');
+      n.hidden = false; n.className = 'notice err';
+      n.innerHTML = `<b>Could not load market data.</b> ${esc(e.message || '')}<br>Check the terminal where <code>python app.py</code> is running. Common fixes: check the internet connection or use a phone hotspot (some networks block Yahoo Finance); update the data library with <code>pip install -U yfinance</code>; then press ↻.`;
+    }
   } finally {
     $('refreshIcon').classList.remove('spin');
   }

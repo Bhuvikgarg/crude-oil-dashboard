@@ -9,6 +9,43 @@ import yfinance as yf
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
+def fill_missing_hourly(df, tickers):
+    """
+    Yahoo sometimes stops serving a ticker's hourly bars (in Dec 2026 it did for ^OVX).
+    One missing market must not take the whole engine down, so a ticker with no hourly
+    data gets its latest DAILY close instead. Each daily close is stamped at the end of its
+    session (16:15 New York) and carried forward, so an hour only ever sees a close that
+    already existed: no look-ahead. Returns the frame and what was filled, per ticker.
+    """
+    quality = {}
+    idx = df.index
+    hidx = idx.tz_convert('UTC') if idx.tz is not None else idx.tz_localize('UTC')
+    for t in tickers:
+        col = df['Close'][t] if t in df['Close'].columns else None
+        if col is not None and col.notna().sum() >= 2:
+            quality[t] = 'hourly'
+            continue
+        try:
+            d = yf.Ticker(t).history(period='3mo', interval='1d')['Close'].dropna()
+        except Exception as e:
+            logging.warning(f"Daily fallback for {t} failed: {e}")
+            d = pd.Series(dtype=float)
+        if len(d) < 2:
+            quality[t] = 'missing'
+            continue
+        di = d.index if d.index.tz is not None else d.index.tz_localize('America/New_York')
+        ends = (di.tz_convert('America/New_York').normalize() + pd.Timedelta(hours=16, minutes=15)).tz_convert('UTC')
+        s = pd.Series(d.to_numpy(float), index=ends)
+        filled = s.reindex(s.index.union(hidx)).sort_index().ffill().reindex(hidx).to_numpy()
+        for field in ('Open', 'High', 'Low', 'Close'):
+            df[(field, t)] = filled
+        if 'Volume' in df.columns.get_level_values(0):
+            df[('Volume', t)] = 0.0
+        quality[t] = 'daily'
+        logging.warning(f"{t}: no hourly data from Yahoo, using its last daily close")
+    return df, quality
+
+
 class AdvancedOilEngine:
     def __init__(self):
         self.cached_data = None
@@ -59,12 +96,17 @@ class AdvancedOilEngine:
         except (OSError, ValueError):
             return None
 
+    def _fill_missing_hourly(self, df, tickers):
+        df, self.data_quality = fill_missing_hourly(df, tickers)
+        return df
+
     def fetch_market_basket(self):
         """Fetch 1h and 15m data for WTI, Brent, DXY, Gasoline, Heating Oil, Gold, OVX, S&P, XLE"""
         try:
             # 1h basket for macro & session
             macro_tickers = ['CL=F', 'BZ=F', 'DX-Y.NYB', 'RB=F', 'HO=F', 'GC=F', '^OVX', 'ES=F', 'XLE']
             df_1h = yf.download(macro_tickers, period='5d', interval='1h', progress=False)
+            df_1h = self._fill_missing_hourly(df_1h, macro_tickers)
 
             # 15m and Daily for WTI multi-timeframe analysis
             cl_ticker = yf.Ticker('CL=F')
@@ -385,9 +427,9 @@ class AdvancedOilEngine:
         measured = (self.playbook or {}).get('setups', {}).get(setup_type)
         if measured:
             win_prob = round(measured['win_rate'] * 100, 1)
-            measured = {k: measured.get(k) for k in ('n', 'ci95', 'expectancy_usd', 'profit_factor', 'avg_r', 'avg_win_usd', 'avg_loss_usd', 'median_planned_rr')} | {
-                'dev': measured['dev']['win_rate'], 'lockbox': measured['lockbox']['win_rate'],
-                'sample': self.playbook.get('sample')}
+            measured = {**{k: measured.get(k) for k in ('n', 'ci95', 'expectancy_usd', 'profit_factor', 'avg_r', 'avg_win_usd', 'avg_loss_usd', 'median_planned_rr')},
+                        'dev': measured['dev']['win_rate'], 'lockbox': measured['lockbox']['win_rate'],
+                        'sample': self.playbook.get('sample')}
 
         return {
             "setup_type": setup_type,
@@ -554,11 +596,18 @@ class AdvancedOilEngine:
 
         data_bundle = self.fetch_market_basket()
         lap('fetch_ms')
+        missing = [k for k, q in getattr(self, 'data_quality', {}).items() if q == 'missing']
+        if data_bundle and missing:
+            logging.error(f"Yahoo returned no hourly or daily data for {', '.join(missing)}")
+            if self.cached_data:
+                self.status.end(t, ok=False, error=f"Yahoo returned no data for {', '.join(missing)}")
+                return self.cached_data
+            raise RuntimeError(f"Yahoo Finance returned no data for {', '.join(missing)}. Check the internet connection, or try again in a few minutes.")
         if not data_bundle:
             self.status.end(t, ok=False, error='Yahoo Finance returned no data')
             if self.cached_data:
                 return self.cached_data
-            raise RuntimeError("Unable to load live market data.")
+            raise RuntimeError("Could not download from Yahoo Finance. Check the internet connection (a college network may block it), or run: pip install -U yfinance")
 
         data = self.compute_snapshot(data_bundle["macro_1h"], data_bundle["cl_15m"], data_bundle["cl_daily"])
         lap('snapshot_ms')
@@ -583,6 +632,7 @@ class AdvancedOilEngine:
                 logging.warning(f"Online learner step skipped: {e}")
         lap('learning_ms')
         m1 = data_bundle["macro_1h"]
+        data['data_quality'] = {k: q for k, q in getattr(self, 'data_quality', {}).items() if q != 'hourly'}
         data['pipeline'] = {
             'timings_ms': t,
             'computed_utc': datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC'),

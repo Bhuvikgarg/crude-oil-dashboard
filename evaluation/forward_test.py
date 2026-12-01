@@ -48,6 +48,7 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from evaluation import metrics as M
 from evaluation.backtest import _cl_frame, attach_outcomes, replay, simulate_trades
 from evaluation.data_loader import CACHE_DIR, MACRO_TICKERS, load_history
+from engine import fill_missing_hourly
 from evaluation.improve import extended_features, regeom
 from evaluation.ml_models import build_features
 
@@ -208,6 +209,9 @@ but it is unlikely to **prove** it. Plan to extend the test if the result is pro
 def _download(days):
     days = int(min(729, max(60, days)))
     macro = yf.download(MACRO_TICKERS, period=f'{days}d', interval='1h', progress=False, auto_adjust=False)
+    macro, quality = fill_missing_hourly(macro, MACRO_TICKERS)       # e.g. ^OVX hourly feed gone -> daily close
+    if any(q == 'missing' for q in quality.values()):
+        raise RuntimeError(f'Yahoo returned no data for {[k for k, q in quality.items() if q == "missing"]}')
     cl15 = yf.Ticker('CL=F').history(period='5d', interval='15m')
     cld = yf.Ticker('CL=F').history(period='2y', interval='1d')
     for df in (macro, cl15, cld):

@@ -327,6 +327,10 @@ h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; displ
 .claim-row.old b { text-decoration: line-through; font-weight: 500; }
 
 a.ghost { color: inherit; text-decoration: none; }
+.notice { max-width: 1120px; margin: 14px auto 0; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.5; background: var(--warn-soft); color: var(--ink); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); width: calc(100% - 32px); }
+.notice.err { background: var(--bear-soft); border-color: color-mix(in srgb, var(--bear) 40%, transparent); }
+.notice b { font-weight: 600; }
+.notice code { font-family: var(--mono); font-size: 12.5px; background: var(--surface); padding: 1px 5px; border-radius: 4px; }
 .vol-online { display: block; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); text-decoration: none; padding: 6px 10px; border-radius: 8px; background: var(--bg); }
 .vol-online:hover { color: var(--accent); }
 .vol-online b { color: var(--accent); }
