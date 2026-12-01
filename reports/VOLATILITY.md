@@ -40,3 +40,7 @@ A normal distribution would put 68 % / 95 % inside. Oil has fat tails, so the re
 |---|---|---|---|---|---|
 | predicted calm hours | 52.4% | 0.522 | 48.7% | 0.503 | 1945 |
 | predicted stormy hours | 50.9% | 0.519 | 53.5% | 0.527 | 1730 |
+
+## Does the EIA report schedule raise the ceiling? (tested 1 Dec 2026)
+
+Adding a known-in-advance input "EIA weekly report (Wednesday 10:30 New York) inside the next 4 hours" (3.6% of hours) to the HAR model changed nothing: lockbox R² 0.2186 → 0.2187, calm vs stormy 68.7% → 68.8%. The model was not under-forecasting those hours (mean error −0.006 in log volatility), because time of day and OVX already cover them. The remaining error is mostly unscheduled news. Note also that the same model scores R² 0.45 / 74% calm vs stormy in the development period and 0.22 / 68.7% in the lockbox: the market period moves the number more than learning does.
