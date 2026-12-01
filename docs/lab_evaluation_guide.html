@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PetroSync Lab Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a study and viva guide for a lab evaluation, read tonight, used tomorrow
+   IDEA an annual-report style results book for the model: verdict first, then the evidence
+   PICTURE a large dot plot "how often is it right" vs the coin-flip line, volatility in vermilion
+   COLOUR white, near-black ink, vermilion #ff4a1c as the one accent; night vermilion on #120d0b
+   TYPE Sofia Sans Condensed 800 for display and big figures, Instrument Sans for text
+   LAYOUT laptop: title + verdict line + 4 figures, then the dot plot full width; phone: stacked, plot rows stay readable */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#141414,#f3ede9);--mute:light-dark(#5f5f5f,#b8aea8);--line:light-dark(#e7e4e2,#2e2623);--soft:light-dark(#f6f4f3,#1c1512);--acc:light-dark(#e8401a,#ff6a44);--accsoft:light-dark(#ffe9e2,#3a1a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,.big{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(38px,6vw,60px)}
+h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:10px}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 10px;max-width:72ch}
+a{color:var(--acc)}
+.lead{font-size:clamp(17px,1.9vw,20px);max-width:62ch;margin-top:12px}
+.mute{color:var(--mute)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:18px;margin-top:26px}
+.fig1 .big{font-size:clamp(34px,4.4vw,48px)}
+.fig1 .big.acc{color:var(--acc)}
+.fig1 .big.sm{font-size:clamp(28px,3.2vw,38px);white-space:nowrap}
+.fig1 span{display:block;font-size:14px;color:var(--mute);line-height:1.35;margin-top:4px}
+nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:26px;font-size:14px}
+nav a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+nav a:hover{color:var(--acc);border-color:var(--acc)}
+.plot{margin-top:30px;border-top:2px solid var(--ink);padding-top:14px}
+.plot-h{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.prow{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr) 4.4rem;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.prow b{font-weight:600}
+.prow small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.track{position:relative;height:30px}
+.track::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line)}
+.coin{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--mute)}
+.dot{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--ink)}
+.dot.acc{background:var(--acc);width:22px;height:22px;margin:-11px 0 0 -11px}
+.dot.hollow{background:var(--bg);border:3px solid var(--ink)}
+.val{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:22px;text-align:right;white-space:nowrap}
+.val.acc{color:var(--acc)}
+.axis{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr) 4.4rem;gap:14px;font-size:13px;color:var(--mute)}
+.ticks{position:relative;height:20px}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+.alt{background:var(--soft)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:18px}
+.alt .card{background:var(--bg)}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--mute)}
+.tag.ml{background:var(--accsoft);color:var(--acc)}
+.verdict{border-left:4px solid var(--acc);padding:6px 0 6px 16px;font-size:18px;max-width:70ch;margin:14px 0 18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--line);padding:9px 10px 9px 0;vertical-align:top}
+td.n{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:20px;white-space:nowrap}
+td.good{color:var(--acc);font-weight:600}
+code,.f{font-family:"JetBrains Mono",monospace;font-size:13.5px}
+.f{display:block;background:var(--soft);border-radius:8px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.loop{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 22px}
+.loop span{border:1.5px solid var(--ink);border-radius:999px;padding:5px 14px;font-weight:600;font-size:14px}
+.loop span:last-child{background:var(--acc);border-color:var(--acc);color:#fff}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.ctrl{display:grid;gap:14px}
+.ctrl label{display:grid;gap:4px;font-size:14px;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:14px;padding:8px 14px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.out{background:var(--soft);border-radius:12px;padding:18px}
+.out .big{font-size:44px}
+.wbar{height:12px;border-radius:6px;background:var(--line);margin:6px 0 2px;position:relative;overflow:hidden}
+.wbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+ol.steps{padding-left:22px;margin:0}
+ol.steps li{margin-bottom:14px;padding-left:4px}
+ol.steps q{display:block;color:var(--mute);font-style:italic;margin-top:3px}
+ul{padding-left:20px;margin:0}
+li{margin-bottom:6px}
+.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+details{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg)}
+summary{cursor:pointer;font-weight:600}
+details p{margin:8px 0 0}
+.check label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--acc);flex:none;margin-top:3px}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:860px){.three{grid-template-columns:1fr}.demo{grid-template-columns:1fr}}
+@media(max-width:700px){.two,.qa{grid-template-columns:1fr}.prow,.axis{grid-template-columns:minmax(0,9.5rem) minmax(0,1fr) 3.8rem;gap:8px}.val{font-size:19px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 6px 6px 0}td.n{font-size:17px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12.5px;flex:none;max-width:40%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="band">
+ <div class="wrap">
+  <h1>PetroSync Lab Guide</h1>
+  <p class="lead">A rule-based crude oil signal engine with six machine-learning parts. Tested on 13,436 hours it never saw: <b>which way oil moves is a coin flip, how much it moves is predictable</b>, and every number below was measured, not claimed.</p>
+  <div class="figs">
+   <div class="fig1"><div class="big">49.6%</div><span>direction calls right (coin flip = 50%)</span></div>
+   <div class="fig1"><div class="big acc">68.7%</div><span>calm vs stormy called right (AUC 0.70)</span></div>
+   <div class="fig1"><div class="big sm">−0.097 → −0.001</div><span>probability skill, raw → calibrated (lockbox)</span></div>
+   <div class="fig1"><div class="big acc">6 of 6</div><span>periods where online learning beat the frozen model</span></div>
+  </div>
+
+  <div class="plot" aria-label="How often each part is right, compared with a coin flip">
+   <div class="plot-h"><h3>How often is it right? Out-of-sample, every dot</h3><span class="note" style="margin:0">dashed line = coin flip, 50%</span></div>
+   <div id="plot"></div>
+   <div class="axis"><span></span><div class="ticks" id="ticks"></div><span></span></div>
+   <p class="note">Lockbox = April–November 2026, kept untouched until the final test. The 54.7% row was the best of 38 variants, so treat it as a lead, not a result.</p>
+  </div>
+
+  <nav aria-label="Sections">
+   <a href="#is-ml">Is it ML?</a><a href="#learn">How it learns</a><a href="#numbers">Numbers to say</a><a href="#demo">Demo script</a><a href="#goodbad">Good and bad</a><a href="#why">Why these models</a><a href="#fixes">Errors fixed</a><a href="#refs">Papers</a><a href="#viva">Viva questions</a><a href="#tonight">Tonight</a>
+  </nav>
+ </div>
+</header>
+
+<section class="band alt" id="is-ml"><div class="wrap">
+ <h2>Is it actually an ML model? Yes, but say exactly where</h2>
+ <p class="verdict">The trading signal itself is hand-written rules. Machine learning does four jobs around it: it <b>tests</b> the rules, <b>forecasts volatility</b>, <b>calibrates</b> the probabilities and <b>learns weights online</b>, every hour.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Part</th><th>Type</th><th>Learns?</th><th>Where it runs</th><th>What it does</th></tr></thead>
+  <tbody id="mlTable"></tbody>
+ </table></div>
+ <p class="note">Say it this way: “It is a rule-based engine wrapped in an ML layer. ML measures it, corrects its probabilities, learns its weights and forecasts volatility, which is the one thing that turned out to be predictable.”</p>
+</div></section>
+
+<section class="band" id="learn"><div class="wrap">
+ <h2>How it learns: three ways, one rule</h2>
+ <p>Every model predicts first and learns only after the answer exists. So every score is on data the model had not seen when it predicted.</p>
+ <div class="loop" aria-label="The learning loop"><span>1 Predict</span><span>2 Wait 4 hours</span><span>3 Score the error</span><span>4 Update weights ↺</span></div>
+ <div class="three">
+  <div class="card"><span class="tag">offline · batch</span><h3 style="margin-top:8px">Walk-forward retraining</h3><p>Train on hours 0 to t (with a 4-hour gap), predict the next 250 hours, add them to training, repeat to the end. Used for logistic regression, gradient boosting and the frozen HAR.</p><code class="f">train [0 … t−4] → predict [t … t+250]
+min train 2,000 h · retrain every 250 h</code></div>
+  <div class="card"><span class="tag ml">live · every hour</span><h3 style="margin-top:8px">Hedge: weights of the 6 pillars</h3><p>Each pillar is an “expert”. After each outcome, wrong pillars lose a little weight. A 1% “fixed share” keeps every weight alive.</p><code class="f">loss = (vote − outcome)² / 4
+w ← w · e^(−η·loss), η = 0.01
+normalise, mix 1% equal weight</code></div>
+  <div class="card"><span class="tag ml">live · every hour</span><h3 style="margin-top:8px">Online HAR: weights of the volatility inputs</h3><p>Recursive least squares: the exact online version of the regression, with a forgetting factor so old hours fade (memory ≈ 1,000 hours).</p><code class="f">k = P·x / (λ + xᵀ·P·x)
+w ← w + k·(y − wᵀx), λ = 0.999</code></div>
+ </div>
+
+ <h3 style="margin-top:30px">Try one Hedge update</h3>
+ <div class="demo">
+  <div class="ctrl">
+   <label for="vote">Pillar's vote: <span id="voteV"></span><input type="range" id="vote" min="-1" max="1" step="0.05" value="0.7"></label>
+   <div><div style="font-size:14px;font-weight:600;margin-bottom:4px">What the price did 4 hours later</div><div class="seg" id="outSeg"><button aria-pressed="false" data-v="1">Went up (+1)</button><button aria-pressed="true" data-v="-1">Went down (−1)</button></div></div>
+   <div><div style="font-size:14px;font-weight:600;margin-bottom:4px">Learning rate η</div><div class="seg" id="etaSeg"><button aria-pressed="true" data-v="0.01">0.01 (ours)</button><button aria-pressed="false" data-v="0.1">0.1</button><button aria-pressed="false" data-v="0.5">0.5</button></div></div>
+   <label for="w0">Weight before: <span id="w0V"></span><input type="range" id="w0" min="0.05" max="0.4" step="0.005" value="0.167"></label>
+  </div>
+  <div class="out" aria-live="polite">
+   <div class="mute" style="font-size:14px">Weight after this one lesson (before rescaling)</div>
+   <div class="big" id="w1">--</div>
+   <div class="wbar"><i id="b0" style="background:var(--line)"></i></div>
+   <div class="wbar"><i id="b1" style="background:var(--acc)"></i></div>
+   <p id="explain" style="margin-top:10px;font-size:15px"></p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band alt" id="numbers"><div class="wrap">
+ <h2>The numbers to say, and what each one means</h2>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Number</th><th>What it is</th><th>Verdict</th><th>Where to show it</th></tr></thead>
+  <tbody id="numTable"></tbody>
+ </table></div>
+</div></section>
+
+<section class="band" id="demo"><div class="wrap">
+ <h2>Demo script: 8 minutes, in this order</h2>
+ <div class="two">
+  <ol class="steps" id="steps1"></ol>
+  <ol class="steps" id="steps2" start="5"></ol>
+ </div>
+ <p class="note">Before you start: <code>git pull origin claude/zen-einstein-r9blnb</code>, then <code>python app.py</code>, wait 30 seconds, open <code>http://localhost:8080</code>. If the lab Wi-Fi blocks Yahoo, use a phone hotspot.</p>
+</div></section>
+
+<section class="band alt" id="goodbad"><div class="wrap">
+ <h2>Good and bad, honestly</h2>
+ <div class="two">
+  <div class="card"><h3>What is good</h3><ul id="good"></ul></div>
+  <div class="card"><h3>What is weak</h3><ul id="bad"></ul></div>
+ </div>
+</div></section>
+
+<section class="band" id="why"><div class="wrap">
+ <h2>Why these models and not others</h2>
+ <p>The data decides: about 13,000 hourly rows, overlapping 4-hour labels (about 3,400 truly independent), and almost no signal for direction. With that, simple, regularised models are the honest choice; complex ones memorise noise.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>We used</th><th>For</th><th>Why this one</th><th>Instead of</th></tr></thead>
+  <tbody id="whyTable"></tbody>
+ </table></div>
+</div></section>
+
+<section class="band alt" id="fixes"><div class="wrap">
+ <h2>Workflow errors found and fixed</h2>
+ <p>Finding these is part of the result. Each one would have made the project look better than it is.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Problem</th><th>Effect</th><th>Fix</th><th>Status</th></tr></thead>
+  <tbody id="fixTable"></tbody>
+ </table></div>
+</div></section>
+
+<section class="band" id="refs"><div class="wrap">
+ <h2>Research papers behind each idea</h2>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Paper</th><th>What we took from it</th></tr></thead>
+  <tbody id="refTable"></tbody>
+ </table></div>
+ <p class="note">All 41 references with notes are in the repository at <code>docs/REFERENCES.md</code>. Read at least the abstract of any paper you name.</p>
+</div></section>
+
+<section class="band alt" id="viva"><div class="wrap">
+ <h2>Viva questions, with answers</h2>
+ <p>Click a question, answer out loud first, then open it.</p>
+ <div class="qa" id="qa"></div>
+</div></section>
+
+<section class="band" id="tonight"><div class="wrap">
+ <h2>Tonight's checklist</h2>
+ <div class="check" id="check"></div>
+ <footer style="margin-top:24px">Numbers from <code>reports/</code> in the project: evaluation_results.json, improvement_results.json, volatility_results.json, learning_history.json, playbook_measured.json, and a forward-test run on 1 Dec 2026.</footer>
+</div></section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Dot plot: 40%..75%
+const LO = 40, HI = 75, pos = v => ((v - LO) / (HI - LO) * 100).toFixed(2) + '%';
+const rows = [
+  ['Rule engine, up or down', '13,436 hours', 49.6, ''],
+  ['Self-learning weights (Hedge)', 'lockbox', 50.9, 'hollow'],
+  ['ML model, up or down', 'boosting, chosen before the lockbox', 51.0, ''],
+  ['ML, only its most confident hours', '10% of hours, lockbox, p = 0.004', 54.7, 'hollow'],
+  ['Volatility: calm vs stormy', 'HAR model, lockbox', 68.7, 'acc'],
+];
+$('plot').innerHTML = rows.map(([l, s, v, c]) => `<div class="prow"><div><b>${esc(l)}</b><small>${esc(s)}</small></div><div class="track"><span class="coin" style="left:${pos(50)}"></span><span class="dot ${c}" style="left:${pos(v)}"></span></div><div class="val ${c === 'acc' ? 'acc' : ''}">${v.toFixed(1)}%</div></div>`).join('');
+$('ticks').innerHTML = [40, 50, 60, 70].map(t => `<span style="left:${pos(t)}">${t}%</span>`).join('');
+
+$('mlTable').innerHTML = [
+  ['7-pillar signal score', 'Rule logic', 'No', 'Live', 'Weighted vote of 7 indicators, weights typed by hand'],
+  ['Trade plan (5 setups)', 'Rule logic', 'No', 'Live', 'Entry, stop, target; its win rates are now measured on 2,114 trades'],
+  ['Platt calibration', 'Supervised ML: logistic regression, 1 feature', 'Trained offline', 'Live', 'Turns the score into an honest probability'],
+  ['HAR volatility', 'Supervised ML: ridge regression', 'Trained offline', 'Live', 'Expected size of the next 4-hour move'],
+  ['Online HAR', 'Online ML: recursive least squares', 'Every hour', 'Live', 'Same forecast, input weights keep adapting'],
+  ['Hedge', 'Online learning: weighted experts', 'Every hour', 'Live', 'Re-weights the 6 pillars from their results'],
+  ['Logistic regression + gradient boosting', 'Supervised ML on 31 features', 'Walk-forward', 'Evaluation + forward test', 'Can ML beat the rules on direction?'],
+  ['Meta-labeling filter', 'Supervised ML: boosting', 'Walk-forward', 'Experiment', 'Which trades to skip'],
+  ['Online logistic regression', 'Online ML: SGD', 'Every hour', 'Experiment', 'Direction, learned online'],
+].map(r => `<tr>${r.map((c, i) => `<td data-l="${['Part', 'Type', 'Learns?', 'Where', 'What'][i]}">${i === 1 ? `<span class="tag ${c.startsWith('Rule') ? '' : 'ml'}">${esc(c)}</span>` : esc(c)}</td>`).join('')}</tr>`).join('');
+
+// Hedge demo
+let out = -1, eta = 0.01;
+function upd() {
+  const v = +$('vote').value, w0 = +$('w0').value;
+  const loss = (v - out) ** 2 / 4, f = Math.exp(-eta * loss), w1 = w0 * f;
+  $('voteV').textContent = (v > 0 ? '+' : '') + v.toFixed(2);
+  $('w0V').textContent = (w0 * 100).toFixed(1) + '%';
+  $('w1').textContent = (w1 * 100).toFixed(2) + '%';
+  $('b0').style.width = (w0 / 0.4 * 100) + '%';
+  $('b1').style.width = (w1 / 0.4 * 100) + '%';
+  const right = (v > 0) === (out > 0) && v !== 0;
+  $('explain').innerHTML = `Loss = (${v.toFixed(2)} − (${out}))² / 4 = <b>${loss.toFixed(3)}</b>. Multiply by e^(−${eta} × ${loss.toFixed(3)}) = <b>${f.toFixed(4)}</b>: a ${((1 - f) * 100).toFixed(2)}% cut. ${right ? 'The pillar was right, so it loses almost nothing.' : v === 0 ? 'A vote of 0 always costs 0.25: cautious pillars lose little.' : 'The pillar was wrong, so it loses the most.'} With η = 0.01 one hour barely moves it; only a long record does.`;
+}
+const seg = (id, set) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); set(+b.dataset.v); upd(); });
+seg('outSeg', v => out = v); seg('etaSeg', v => eta = v);
+$('vote').addEventListener('input', upd); $('w0').addEventListener('input', upd); upd();
+
+$('numTable').innerHTML = [
+  ['13,436', 'Hourly decisions replayed, Jul 2024 → Nov 2026, each using only data from before that hour', 'Sample size', 'Does it actually work? (header)'],
+  ['51.3%', 'How often the price was higher 4 hours later: the bar to beat', 'Baseline', 'Explain before any accuracy'],
+  ['49.6%', 'Rule engine’s up/down calls that were right', 'Coin flip', 'Does it actually work?'],
+  ['0.515', 'Direction AUC on the lockbox of the ML model picked on development data (0.519 over the whole test); 0.5 = random', 'Barely above random', 'Does it actually work?'],
+  ['54.7%', 'ML direction when it is most confident: 10% of lockbox hours, p = 0.004, but best of 38 variants', 'Lead, not proven', 'Forward test is checking it'],
+  ['−0.097 → −0.001', 'Brier skill on the lockbox, raw score → calibrated; 0 = as good as quoting the past up-rate', 'Fixed overconfidence', 'Chance price is higher in 4 h'],
+  ['68.7%', 'Volatility model calls calm vs stormy right (AUC 0.70, R² 0.22), lockbox', 'Works', 'Expected move card'],
+  ['0.233 vs 0.219', 'Online vs frozen volatility model, lockbox R²; online won 6 of 6 periods', 'Works', '/learning'],
+  ['61%', 'Real moves that stayed inside the ±1σ range (a normal curve promises 68%)', 'Honest: fat tails', 'Expected move card'],
+  ['0.84', 'Profit factor of 2,114 simulated trades; −$46 per trade after costs', 'Loses money', 'Trade plan'],
+  ['20–56%', 'Measured win rates of the 5 setups, vs 64–74% the code claimed', 'Claims were wrong', 'Trade plan (old claim crossed out)'],
+  ['−0.008 vs 0.22', 'Autocorrelation of returns vs of their size: why direction fails and volatility works', 'The key insight', 'Your explanation'],
+].map(([n, w, v, s]) => `<tr><td class="n" data-l="Number">${esc(n)}</td><td data-l="What">${esc(w)}</td><td data-l="Verdict" class="${/Works|Fixed|insight/.test(v) ? 'good' : ''}">${esc(v)}</td><td data-l="Show">${esc(s)}</td></tr>`).join('');
+
+const steps = [
+  ['Dashboard top: price, signal score, chance, expected move', 'Three outputs: the rules’ opinion, the honest probability, and the size of the next move.'],
+  ['Click the (i) on “Chance price is higher in 4 h”', 'The raw score claims 65%; history says 51%. Calibration made it honest.'],
+  ['Pillars + Self-learning card: hover “1 Predict”', 'Each hour it predicts, waits 4 hours, scores each pillar and updates its weight.'],
+  ['Trade plan: measured win rate vs crossed-out claim', 'The code claimed 74%; on 733 past trades it won 49%. We show the measured number.'],
+  ['“Does it actually work?” row', 'Direction is a coin flip. The size of the move is predictable.'],
+  ['Backend card: press ↻ and watch', 'You can see which function runs: download 1 s, everything else a few milliseconds.'],
+  ['/ml: “Run a live request”', 'This is the pipeline. The three teal boxes marked ML run live.'],
+  ['/learning: online vs frozen', 'Learning online beat the frozen model in all 6 periods; on direction both stay at 50%.'],
+];
+const li = ([a, b]) => `<li><b>${esc(a)}</b><q>${esc(b)}</q></li>`;
+$('steps1').innerHTML = steps.slice(0, 4).map(li).join('');
+$('steps2').innerHTML = steps.slice(4).map(li).join('');
+
+$('good').innerHTML = [
+  'No peeking: every past hour replayed with only the data that existed then',
+  'A lockbox (Apr–Nov 2026) tested once, plus baselines and significance tests',
+  'One real positive result: volatility is predictable (68.7%), and learning online improves it',
+  'Probabilities on screen are calibrated, not invented',
+  'Claims are measured: win rates and reward-to-risk now come from 2,114 simulated trades',
+  'Three ML models learn or run live, and their state survives a restart',
+  'Transparent: every number has an explanation, /ml shows the pipeline, the Backend card shows what runs',
+  'A pre-registered forward test with SHA-256-frozen models',
+].map(x => `<li>${esc(x)}</li>`).join('');
+$('bad').innerHTML = [
+  'Direction is not predictable at the hourly scale, by rules or by ML',
+  'The trade plan loses money after costs (profit factor 0.84)',
+  'The trading signal itself is hand-written rules, not learned',
+  'One market, one free data source (Yahoo), 2.4 years of history',
+  'Older 15-minute indicators are approximated from hourly bars',
+  'The online learners only learn while the server is running',
+  'The forward test has not logged hourly yet: GitHub only runs it from main',
+  'Many variants were tried, so any single “good” result needs a multiple-testing caution',
+].map(x => `<li>${esc(x)}</li>`).join('');
+
+$('whyTable').innerHTML = [
+  ['Logistic regression (C = 0.1)', 'Direction baseline', 'Gives probabilities, interpretable, strong regularisation suits a weak signal', 'SVM: no native probabilities, same linear boundary. Naive Bayes: assumes independent features, ours are correlated'],
+  ['Gradient boosting (depth 3, 200 trees)', 'Direction, non-linear', 'Captures interactions; shallow trees and L2 limit overfitting; strong on tabular data', 'Random forest / XGBoost: same tree family, similar results. sklearn’s version is LightGBM-style'],
+  ['Platt scaling', 'Honest probability', 'Two parameters on one feature: cannot overfit 13,000 rows', 'Isotonic regression: step-shaped, needs more data, overfits small samples'],
+  ['HAR, ridge (α = 10)', 'Volatility', 'Standard model in the literature; matched gradient boosting with 38 features (R² 0.22 vs 0.215)', 'GARCH: models returns rather than realised volatility, harder to retrain walk-forward and online'],
+  ['Recursive least squares', 'Online volatility', 'Exact online solution of the same regression, no learning rate to tune, forgetting factor for regime change', 'SGD: needs a learning rate, noisier'],
+  ['Hedge with fixed share', 'Online pillar weights', 'Constant time per hour, worst-case guarantees, readable weights', 'Reinforcement learning: needs a simulator, unstable, overfits backtests'],
+  ['Not used: LSTM / Transformer', '—', '~3,400 independent samples and near-zero signal: a deep net memorises noise', 'Kept as future work, to be judged by the same walk-forward test'],
+].map(r => `<tr>${r.map((c, i) => `<td data-l="${['Used', 'For', 'Why', 'Instead of'][i]}">${i === 0 ? `<b>${esc(c)}</b>` : esc(c)}</td>`).join('')}</tr>`).join('');
+
+$('fixTable').innerHTML = [
+  ['Win rates 64–74% were typed into the code', 'Overstated by 17–44 points', 'Measured per setup on 2,114 trades, with a 95% range; the old claim is shown crossed out', 'Fixed'],
+  ['Reward : risk took reward and risk from opposite ends of the entry zone', 'Looked about 2× better (1.4 : 1 instead of ~0.6 : 1)', 'Both measured from the entry the backtest fills at', 'Fixed'],
+  ['Range setup’s 1 : 1.8 and 40 ticks were hard-coded', 'Wrong numbers on screen', 'Computed from the real levels', 'Fixed'],
+  ['Volatility range said “68% stay inside”', 'Textbook normal-curve number, not ours', 'Measured: 61% inside ±1σ, 88% inside ±2σ', 'Fixed'],
+  ['Probability skill paired the full-period raw score (−0.079) with the lockbox calibrated score (−0.001)', 'Mixed two test periods', 'Same period: lockbox −0.097 → −0.001, everywhere', 'Fixed today'],
+  ['Profit in R multiples used actual instead of planned risk', 'Absurdly large R values', 'R measured against planned risk', 'Fixed'],
+  ['Early ML “significance” came from always predicting up in a rising market', 'False edge', 'Added % up calls and the Pesaran–Timmermann test', 'Fixed'],
+  ['Hourly forward-test job only runs from the main branch', 'No live-recorded predictions since 18 Nov', 'Merge the branch into main; a manual run backfills', 'Needs your merge'],
+].map(([a, b, c, d]) => `<tr><td data-l="Problem">${esc(a)}</td><td data-l="Effect">${esc(b)}</td><td data-l="Fix">${esc(c)}</td><td data-l="Status" class="${d.startsWith('Fixed') ? 'good' : ''}">${esc(d)}</td></tr>`).join('');
+
+$('refTable').innerHTML = [
+  ['Alquist, Kilian & Vigfusson (2013), Forecasting the price of oil, Handbook of Economic Forecasting 2A', 'The no-change forecast is hard to beat for oil: why every model is compared with a random walk'],
+  ['Marshall, Cahan & Cahan (2008), J. Banking & Finance 32(9)', '7,800 technical rules on commodities lose their edge after data-snooping control: matches our 49.6%'],
+  ['Pesaran & Timmermann (1992), J. Business & Economic Statistics 10(4)', 'The direction test that controls for always predicting up'],
+  ['Brier (1950), Monthly Weather Review 78(1)', 'The Brier score for probability forecasts'],
+  ['Platt (1999), in Advances in Large Margin Classifiers, MIT Press', 'Platt scaling: logistic regression on a score to calibrate it'],
+  ['Niculescu-Mizil & Caruana (2005), Proc. ICML', 'Calibration methods compared; Platt suits small samples'],
+  ['Hoerl & Kennard (1970), Technometrics 12(1)', 'Ridge regression for correlated inputs'],
+  ['Friedman (2001), Annals of Statistics 29(5)', 'Gradient boosting'],
+  ['Hastie, Tibshirani & Friedman (2009), The Elements of Statistical Learning', 'Logistic regression, regularisation, model choice'],
+  ['López de Prado (2018), Advances in Financial Machine Learning', 'Purged walk-forward validation, meta-labeling'],
+  ['Bailey, Borwein, López de Prado & Zhu (2014), Notices of the AMS 61(5)', 'Backtest overfitting: why the lockbox and the forward test'],
+  ['Freund & Schapire (1997), J. Computer and System Sciences 55(1)', 'The Hedge algorithm (multiplicative weights)'],
+  ['Herbster & Warmuth (1998), Machine Learning 32(2)', 'Fixed share: tracking the best expert when the market changes'],
+  ['Cesa-Bianchi & Lugosi (2006), Prediction, Learning, and Games', 'Textbook on online learning and test-then-train evaluation'],
+  ['Engle (1982), Econometrica 50(4); Bollerslev (1986), J. Econometrics 31(3)', 'Volatility clustering: today’s volatility predicts tomorrow’s'],
+  ['Corsi (2009), J. Financial Econometrics 7(2)', 'The HAR model: volatility over several windows'],
+  ['Haugom, Langeland, Molnár & Westgaard (2014), J. Banking & Finance 47', 'OVX improves volatility forecasts for WTI: why OVX is an input'],
+  ['Haykin, Adaptive Filter Theory (Prentice Hall)', 'Recursive least squares with a forgetting factor'],
+].map(([p, w]) => `<tr><td data-l="Paper"><b>${esc(p)}</b></td><td data-l="Took">${esc(w)}</td></tr>`).join('');
+
+$('qa').innerHTML = [
+  ['Is this really a machine-learning project?', 'Yes, with a precise answer: the signal is rule-based, and ML tests it, calibrates its probabilities, learns its weights online and forecasts volatility. Three ML models run live; two of them learn every hour.'],
+  ['Your accuracy is 50%. Isn’t that a failure?', 'An honest 50% is a result: it matches the research on oil (Alquist et al. 2013). Most projects report higher accuracy because they leak future data. And the volatility model is genuinely predictive at 68.7%.'],
+  ['What is walk-forward validation, and why not a random split?', 'Train only on the past, predict the next block, then retrain. A random split mixes future hours into training, which leaks information and inflates accuracy in time series.'],
+  ['What is the lockbox?', 'April–November 2026, never used while building or tuning. Tested once at the end, so we could not fit our choices to it.'],
+  ['What does AUC mean?', 'The chance the model ranks a random “up” hour above a random “down” hour. 0.5 is random, 1.0 perfect. Ours: 0.515 for direction, 0.70 for calm vs stormy.'],
+  ['What is Brier skill?', 'How good the probabilities are, compared with always quoting the historical up-rate. 0 means as good as that; below 0 is worse. Raw −0.097, calibrated −0.001 on the lockbox.'],
+  ['How does the model learn by itself?', 'Every hour it predicts, waits 4 hours, scores the error and updates. Hedge multiplies each pillar’s weight by e^(−0.01 × loss); the online HAR updates its regression by recursive least squares.'],
+  ['Why does it learn only once an hour?', 'Learning speed is limited by new answers, not computing. One hourly bar gives one new answer; re-learning it every second would count it many times and make the model overreact.'],
+  ['Why is volatility predictable but direction not?', 'The size of moves clusters: autocorrelation of absolute returns is 0.22. Direction has none: −0.008. Big moves follow big moves, but up does not follow up.'],
+  ['What is the HAR model?', 'A regression of future volatility on past volatility over several windows (1, 4, 24, 96 hours here) plus OVX and hour of day, from Corsi (2009). Simple, and it matched gradient boosting with 38 features.'],
+  ['Why not an LSTM or deep learning?', 'About 3,400 independent 4-hour samples and almost no direction signal: a deep model would memorise noise. Simpler models did as well out of sample. It stays as future work under the same test.'],
+  ['What is the forgetting factor λ = 0.999?', 'Each update shrinks the weight of older hours by 0.1%, so the model mostly remembers the last ~1,000 hours and can follow the market when it changes. Chosen on the development period.'],
+  ['How did you avoid overfitting and leakage?', 'Point-in-time replay, a purge gap equal to the horizon, a lockbox tested once, few model variants, strong regularisation, and a forward test with frozen, fingerprinted models.'],
+  ['What is the 54.7% result?', 'When the ML model is most confident (about 10% of lockbox hours) it was right 54.7%, p = 0.004. But it was the best of 38 variants, so after a multiple-testing correction it is not proven. The forward test is checking it: 56% on 39 calls so far, too few to judge.'],
+  ['What is the forward test?', 'Models frozen on 18 Nov 2026 with SHA-256 fingerprints; predictions are logged before outcomes exist. It needs about 764 independent calls to prove a 54.5% edge, roughly 6 months.'],
+  ['What would you improve next?', 'Use the volatility forecast to size stops, skip trades with reward : risk below 1, test a daily horizon, and add expectation-gap features such as the EIA inventory surprise.'],
+].map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
+
+const todo = [
+  'Pull the latest code and start the server: python app.py',
+  'Open /, /ml and /learning once so they load before the lab',
+  'Take screenshots of every screen as a backup',
+  'Say the 60-second summary out loud twice',
+  'Learn the 6 headline numbers: 13,436 · 49.6% · 0.515 · −0.097 → −0.001 · 68.7% · 6 of 6',
+  'Answer every viva question out loud before opening it',
+  'Read the abstracts of Corsi (2009), Platt (1999) and Freund & Schapire (1997)',
+  'Sleep',
+];
+let done = {};
+try { done = JSON.parse(localStorage.getItem('labguide-done') || '{}'); } catch (e) { done = {}; }
+$('check').innerHTML = todo.map((t, i) => `<label><input type="checkbox" id="c${i}" ${done[i] ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('');
+$('check').addEventListener('change', e => { const i = e.target.id.slice(1); done[i] = e.target.checked; try { localStorage.setItem('labguide-done', JSON.stringify(done)); } catch (err) {} });
+}
+</script>
+
+</html>

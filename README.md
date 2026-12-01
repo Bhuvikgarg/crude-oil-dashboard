@@ -62,6 +62,7 @@ An advanced institutional quantitative analytics terminal for Crude Oil (`CL` WT
 | [`reports/VOLATILITY.md`](reports/VOLATILITY.md) | Volatility forecasting (HAR model): the size of the next move is predictable even though its direction is not |
 | [`reports/LEARNING_HISTORY.md`](reports/LEARNING_HISTORY.md) | How the online models improve, test-then-train over 2.4 years: the online volatility model beats the frozen one in every period; see it at `/learning` |
 | [`reports/ONLINE_LEARNING.md`](reports/ONLINE_LEARNING.md) | Self-learning models (Hedge pillar weights, online logistic regression), evaluated test-then-train |
+| [`docs/lab_evaluation_guide.html`](docs/lab_evaluation_guide.html) | Lab evaluation guide: verdict, numbers, how each model learns, demo script, model choices, fixed errors, papers, viva answers (open in a browser) |
 | [`docs/study_guide.html`](docs/study_guide.html) | Presentation and viva study guide (open in a browser) |
 | [`docs/FORWARD_TEST.md`](docs/FORWARD_TEST.md) | Live, pre-registered 91-day forward test logged hourly by GitHub Actions to the `forward-test-log` branch |
 | [`docs/REFERENCES.md`](docs/REFERENCES.md) | 41 research papers / books behind the indicators, ML models and metrics |
