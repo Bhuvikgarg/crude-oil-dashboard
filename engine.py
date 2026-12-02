@@ -84,6 +84,63 @@ class AdvancedOilEngine:
         except Exception as e:
             logging.warning(f"Online HAR unavailable: {e}")
             self.har_learner = None
+        # Live trade tracker: every plan is followed with the backtest's rules and its outcome is
+        # added to the measured win rate, so that number keeps correcting itself.
+        try:
+            from online_learner import LivePlaybook
+            self.playbook_live = LivePlaybook.load(os.path.dirname(os.path.abspath(__file__)))
+        except Exception as e:
+            logging.warning(f"Live playbook tracker unavailable: {e}")
+            self.playbook_live = None
+
+    # Reward : risk bands, the same as evaluation/measure_playbook.py
+    RR_BANDS = [('<0.5', 0.0, 0.5), ('0.5-1', 0.5, 1.0), ('>=1', 1.0, float('inf'))]
+    RR_BAND_LABEL = {'<0.5': 'below 0.5', '0.5-1': 'between 0.5 and 1', '>=1': '1 or more'}
+    PRIOR_TRADES = 30   # how strongly a small band is pulled toward the whole setup's record
+
+    @classmethod
+    def rr_band(cls, rr):
+        for name, lo, hi in cls.RR_BANDS:
+            if lo <= rr < hi:
+                return name
+        return cls.RR_BANDS[-1][0]
+
+    @staticmethod
+    def _wilson(k, n, z=1.96):
+        if n <= 0:
+            return [0.0, 1.0]
+        p = k / n
+        d = 1 + z * z / n
+        c = (p + z * z / (2 * n)) / d
+        h = z * math.sqrt(max(p * (1 - p) / n + z * z / (4 * n * n), 0.0)) / d
+        return [round(max(c - h, 0.0), 4), round(min(c + h, 1.0), 4)]
+
+    def _matched_win_rate(self, setup_type, rr_ratio, measured):
+        """
+        Win rate for THIS plan: past trades of the same setup with a similar reward : risk, plus
+        every live trade resolved so far. A band with few trades is blended with the whole setup
+        (a Beta prior worth PRIOR_TRADES trades), so a handful of trades cannot swing it.
+        """
+        band = self.rr_band(rr_ratio)
+        b = (measured.get('by_rr') or {}).get(band) or {'n': 0, 'target1_hits': 0, 'expectancy_usd': 0.0, 'win_rate': None}
+        ln, lk, lpnl = self.playbook_live.counts(setup_type, band) if self.playbook_live else (0, 0, 0.0)
+        an, ak, apnl = self.playbook_live.counts(setup_type) if self.playbook_live else (0, 0, 0.0)
+        n_b, k_b = b['n'] + ln, b['target1_hits'] + lk
+        e_b = (b['expectancy_usd'] * b['n'] + lpnl) / n_b if n_b else 0.0
+        p_s, e_s, m = measured['win_rate'], measured['expectancy_usd'], self.PRIOR_TRADES
+        p = (k_b + m * p_s) / (n_b + m)
+        e = (n_b * e_b + m * e_s) / (n_b + m)
+        breakeven = 1 / (1 + rr_ratio) if rr_ratio > 0 else 1.0
+        return {
+            'band': band, 'band_label': self.RR_BAND_LABEL[band],
+            'band_n': n_b, 'band_win_rate': round(k_b / n_b, 4) if n_b else None, 'band_expectancy_usd': round(e_b, 1),
+            'win_rate': round(p, 4), 'expectancy_usd': round(e, 1),
+            'ci95': self._wilson(k_b + m * p_s, n_b + m),
+            'prior_trades': m, 'breakeven_win_rate': round(breakeven, 4),
+            'live_n': an, 'live_wins': ak, 'live_band_n': ln,
+            'open_live_trade': bool(self.playbook_live and self.playbook_live.open),
+            'skip': bool(e < 0 or rr_ratio < 1),
+        }
 
     @staticmethod
     def _load_calibration():
@@ -426,10 +483,12 @@ class AdvancedOilEngine:
         claimed = win_prob
         measured = (self.playbook or {}).get('setups', {}).get(setup_type)
         if measured:
-            win_prob = round(measured['win_rate'] * 100, 1)
+            matched = self._matched_win_rate(setup_type, rr_ratio, measured)
+            win_prob = round(matched['win_rate'] * 100, 1)
             measured = {**{k: measured.get(k) for k in ('n', 'ci95', 'expectancy_usd', 'profit_factor', 'avg_r', 'avg_win_usd', 'avg_loss_usd', 'median_planned_rr')},
+                        'win_rate_all': measured['win_rate'],
                         'dev': measured['dev']['win_rate'], 'lockbox': measured['lockbox']['win_rate'],
-                        'sample': self.playbook.get('sample')}
+                        'sample': self.playbook.get('sample'), 'matched': matched}
 
         return {
             "setup_type": setup_type,
@@ -444,6 +503,7 @@ class AdvancedOilEngine:
             "target2": target2,
             "tp1_ticks": tp1_ticks,
             "risk_reward": f"1 : {rr_ratio:.1f}",
+            "rr_value": rr_ratio,
             "win_probability": win_prob,
             "win_probability_source": "measured" if measured else "claimed",
             "claimed_win_probability": claimed,
@@ -630,6 +690,18 @@ class AdvancedOilEngine:
                 data['online_learning'] = self.learner.summary(data['sentiment']['breakdown'])
             except Exception as e:
                 logging.warning(f"Online learner step skipped: {e}")
+        if self.playbook_live is not None and data.get('trade_setup'):
+            try:
+                m1h = data_bundle["macro_1h"]
+                bars = pd.DataFrame({k: m1h[k]['CL=F'] for k in ('Open', 'High', 'Low', 'Close')}).dropna()
+                bars.index = bars.index.tz_convert('UTC') if bars.index.tz is not None else bars.index.tz_localize('UTC')
+                ts = data['trade_setup']
+                rr = float(ts.get('rr_value', str(ts['risk_reward']).split(':')[1]))
+                self.playbook_live.observe(bars, ts, self.rr_band(rr))
+                if ts.get('measured', {}).get('matched'):
+                    ts['measured']['matched']['open_live_trade'] = self.playbook_live.open is not None
+            except Exception as e:
+                logging.warning(f"Live playbook step skipped: {e}")
         lap('learning_ms')
         m1 = data_bundle["macro_1h"]
         data['data_quality'] = {k: q for k, q in getattr(self, 'data_quality', {}).items() if q != 'hourly'}
@@ -641,7 +713,8 @@ class AdvancedOilEngine:
             'cache_age_s': 0.0,
             'models_loaded': {'calibration': self.calibration is not None, 'volatility': self.vol_model is not None,
                               'learner': self.learner is not None, 'playbook': self.playbook is not None,
-                              'online_har': self.har_learner is not None},
+                              'online_har': self.har_learner is not None,
+                              'playbook_live': self.playbook_live is not None},
         }
         self.cached_data = data
         self.last_fetch_time = now_ts

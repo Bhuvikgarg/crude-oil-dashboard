@@ -55,10 +55,24 @@ def summarise(g):
     }
 
 
+# Reward : risk bands. A setup's win rate depends on how far Target 1 is compared with the stop:
+# a close target is hit more often but pays less. The dashboard matches today's plan to its band.
+RR_BANDS = [('<0.5', 0.0, 0.5), ('0.5-1', 0.5, 1.0), ('>=1', 1.0, float('inf'))]
+
+
+def rr_band(rr):
+    for name, lo, hi in RR_BANDS:
+        if lo <= rr < hi:
+            return name
+    return RR_BANDS[-1][0]
+
+
 def main():
     t = pd.read_csv(TRADES)
     t = t[t.outcome.isin(FILLED)].copy()
     t['time'] = pd.to_datetime(t.time, utc=True)
+    t['rr'] = (t.target1 - t.entry).abs() / (t.entry - t.stop).abs()
+    t['band'] = t.rr.map(rr_band)
     lock = t.time >= pd.Timestamp(LOCKBOX_START, tz='UTC')
     setups = {}
     for name, g in t.groupby('setup_type'):
@@ -66,6 +80,7 @@ def main():
         s['claimed'] = round(float(g.claimed_win_prob.iloc[0]) / 100, 2)
         s['dev'] = summarise(g[~lock.loc[g.index]])
         s['lockbox'] = summarise(g[lock.loc[g.index]])
+        s['by_rr'] = {b: summarise(g[g.band == b]) for b, _, _ in RR_BANDS if (g.band == b).any()}
         setups[name] = s
     out = {
         'what': 'Target 1 hit before the stop, 1 CL contract, after 2 ticks round-turn cost, non-overlapping trades',

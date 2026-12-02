@@ -25,6 +25,7 @@ import threading
 from datetime import datetime, timezone
 
 import numpy as np
+import pandas as pd
 
 PILLARS = ['mtf_alignment', 'order_flow_vwap', 'crack_margin', 'brent_spread', 'usd_impact', 'equity_risk_on']
 PILLAR_NAMES = {
@@ -310,3 +311,107 @@ class LiveOnlineHAR:
                      'mae_static': round(lv['abs_err_static'] / lv['n'], 4) if lv['n'] else None},
             'history': self.history[-60:],
         }
+
+
+class LivePlaybook:
+    """
+    Keeps measuring the trade plan's win rate on live data, with the exact rules of the backtest
+    (evaluation/backtest.simulate_trades): limit entry that must fill within 6 hourly bars, then
+    Target 1 or the stop within 24 bars (stop wins a same-bar tie, only the stop counts on the fill
+    bar), exit at the close otherwise, 2 ticks of cost, one trade at a time. Every resolved trade
+    is added to the backtest's count for its setup and reward : risk band, so the measured win
+    rate on the dashboard keeps correcting itself as real outcomes arrive.
+    """
+    FILL_WINDOW, MAX_HOLD, COST, MULT = 6, 24, 0.02, 1000
+
+    def __init__(self, state_path):
+        self.state_path, self.lock = state_path, threading.Lock()
+        s = {}
+        if os.path.exists(state_path):
+            try:
+                with open(state_path) as f:
+                    s = json.load(f)
+            except (OSError, ValueError):
+                s = {}
+        self.open = s.get('open')
+        self.trades = s.get('trades', [])
+        self.last_signal = s.get('last_signal')
+
+    @classmethod
+    def load(cls, root):
+        return cls(os.path.join(root, 'state', 'playbook_live.json'))
+
+    def _save(self):
+        os.makedirs(os.path.dirname(self.state_path), exist_ok=True)
+        tmp = self.state_path + '.tmp'
+        with open(tmp, 'w') as f:
+            json.dump({'open': self.open, 'trades': self.trades[-5000:], 'last_signal': self.last_signal}, f)
+        os.replace(tmp, self.state_path)
+
+    def counts(self, setup_type, band=None):
+        """(trades, Target-1 wins, total $) resolved live for a setup, optionally one reward : risk band."""
+        g = [t for t in self.trades if t['setup_type'] == setup_type and (band is None or t['band'] == band)]
+        return len(g), sum(1 for t in g if t['outcome'] == 'TARGET1'), round(sum(t['pnl_usd'] for t in g), 1)
+
+    def _resolve(self, bars):
+        """Advance the open trade through completed bars. Returns True if anything changed."""
+        o = self.open
+        after = bars[bars.index > pd.Timestamp(o['signal_bar'])]
+        if after.empty:
+            return False
+        short = o['side'] == 'SHORT'
+        if o.get('fill_bar') is None:
+            for ts, b in after.iloc[:self.FILL_WINDOW].iterrows():
+                if (short and b.High >= o['entry']) or (not short and b.Low <= o['entry']):
+                    o['fill_bar'] = str(ts)
+                    o['fill_px'] = float(max(b.Open, o['entry']) if short else min(b.Open, o['entry']))
+                    break
+            if o.get('fill_bar') is None:
+                if len(after) >= self.FILL_WINDOW:      # never filled: not a trade, not counted
+                    self.open = None
+                    return True
+                return False
+        held = bars[bars.index >= pd.Timestamp(o['fill_bar'])].iloc[:self.MAX_HOLD]
+        outcome, exit_px = None, None
+        for k, (ts, b) in enumerate(held.iterrows()):
+            if (short and b.High >= o['stop']) or (not short and b.Low <= o['stop']):
+                outcome, exit_px = 'STOP', float(max(b.Open, o['stop']) if short else min(b.Open, o['stop']))
+                break
+            if k > 0 and ((short and b.Low <= o['target1']) or (not short and b.High >= o['target1'])):
+                outcome, exit_px = 'TARGET1', float(o['target1'])
+                break
+        if outcome is None:
+            if len(held) < self.MAX_HOLD:
+                return False                              # still running
+            outcome, exit_px = 'TIMEOUT', float(held.Close.iloc[-1])
+        pnl = (o['fill_px'] - exit_px) if short else (exit_px - o['fill_px'])
+        self.trades.append({'signal_bar': o['signal_bar'], 'setup_type': o['setup_type'], 'band': o['band'],
+                            'outcome': outcome, 'pnl_usd': round((pnl - self.COST) * self.MULT, 1)})
+        self.open = None
+        return True
+
+    def observe(self, bars, setup, band, now=None):
+        """
+        bars: hourly CL OHLC indexed by bar START (UTC). setup: the engine's trade_setup.
+        Resolves the open trade on completed bars, then opens a new one from the current plan.
+        """
+        now = pd.Timestamp(now or datetime.now(timezone.utc))
+        with self.lock:
+            changed = False
+            done = bars[bars.index + pd.Timedelta(hours=1) <= now]
+            if self.open is not None:
+                changed = self._resolve(done)
+            if self.open is None and setup and len(bars):
+                sig = str(bars.index[-1])
+                side = 'SHORT' if setup.get('bias') == 'SHORT' else 'LONG'
+                entry = setup['entry_min'] if side == 'SHORT' else setup['entry_max']
+                stop, t1 = setup['stop_loss'], setup['target1']
+                ok = (stop < entry < t1) if side == 'LONG' else (t1 < entry < stop)
+                if ok and sig != self.last_signal:
+                    self.open = {'signal_bar': sig, 'setup_type': setup['setup_type'], 'side': side, 'band': band,
+                                 'entry': float(entry), 'stop': float(stop), 'target1': float(t1), 'fill_bar': None}
+                    self.last_signal = sig
+                    changed = True
+            if changed:
+                self._save()
+            return changed

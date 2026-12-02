@@ -6,7 +6,7 @@
   "2026-11-18 04:00:00+00:00"
  ],
  "lockbox_start": "2026-04-01",
- "generated_utc": "2026-11-25 07:14 UTC",
+ "generated_utc": "2026-12-02 07:15 UTC",
  "overall": {
   "n": 2114,
   "target1_hits": 968,
@@ -67,6 +67,53 @@
     "avg_win_usd": 796.0,
     "avg_loss_usd": -829.0,
     "median_planned_rr": 0.92
+   },
+   "by_rr": {
+    "<0.5": {
+     "n": 300,
+     "target1_hits": 166,
+     "win_rate": 0.5533,
+     "ci95": [
+      0.4968,
+      0.6086
+     ],
+     "expectancy_usd": -102.6,
+     "profit_factor": 0.526,
+     "avg_r": -0.182,
+     "avg_win_usd": 205.0,
+     "avg_loss_usd": -484.0,
+     "median_planned_rr": 0.31
+    },
+    "0.5-1": {
+     "n": 310,
+     "target1_hits": 151,
+     "win_rate": 0.4871,
+     "ci95": [
+      0.432,
+      0.5426
+     ],
+     "expectancy_usd": -82.9,
+     "profit_factor": 0.74,
+     "avg_r": -0.154,
+     "avg_win_usd": 483.0,
+     "avg_loss_usd": -621.0,
+     "median_planned_rr": 0.68
+    },
+    ">=1": {
+     "n": 123,
+     "target1_hits": 45,
+     "win_rate": 0.3659,
+     "ci95": [
+      0.286,
+      0.4538
+     ],
+     "expectancy_usd": -80.9,
+     "profit_factor": 0.855,
+     "avg_r": -0.083,
+     "avg_win_usd": 1268.0,
+     "avg_loss_usd": -894.0,
+     "median_planned_rr": 1.24
+    }
    }
   },
   "BULLISH TREND CONTINUATION (LONG PULLBACK)": {
@@ -113,6 +160,53 @@
     "avg_win_usd": 805.0,
     "avg_loss_usd": -851.0,
     "median_planned_rr": 0.93
+   },
+   "by_rr": {
+    "<0.5": {
+     "n": 316,
+     "target1_hits": 198,
+     "win_rate": 0.6266,
+     "ci95": [
+      0.572,
+      0.6781
+     ],
+     "expectancy_usd": -64.3,
+     "profit_factor": 0.648,
+     "avg_r": -0.099,
+     "avg_win_usd": 188.0,
+     "avg_loss_usd": -488.0,
+     "median_planned_rr": 0.32
+    },
+    "0.5-1": {
+     "n": 257,
+     "target1_hits": 141,
+     "win_rate": 0.5486,
+     "ci95": [
+      0.4875,
+      0.6083
+     ],
+     "expectancy_usd": -19.9,
+     "profit_factor": 0.935,
+     "avg_r": -0.05,
+     "avg_win_usd": 520.0,
+     "avg_loss_usd": -680.0,
+     "median_planned_rr": 0.69
+    },
+    ">=1": {
+     "n": 131,
+     "target1_hits": 55,
+     "win_rate": 0.4198,
+     "ci95": [
+      0.3388,
+      0.5055
+     ],
+     "expectancy_usd": 48.4,
+     "profit_factor": 1.086,
+     "avg_r": 0.083,
+     "avg_win_usd": 1463.0,
+     "avg_loss_usd": -987.0,
+     "median_planned_rr": 1.27
+    }
    }
   },
   "COUNTER-TREND EXHAUSTION BOUNCE (LONG)": {
@@ -159,6 +253,53 @@
     "avg_win_usd": 1148.0,
     "avg_loss_usd": -840.0,
     "median_planned_rr": 1.33
+   },
+   "by_rr": {
+    "<0.5": {
+     "n": 25,
+     "target1_hits": 17,
+     "win_rate": 0.68,
+     "ci95": [
+      0.4841,
+      0.828
+     ],
+     "expectancy_usd": 41.2,
+     "profit_factor": 1.307,
+     "avg_r": -0.095,
+     "avg_win_usd": 258.0,
+     "avg_loss_usd": -420.0,
+     "median_planned_rr": 0.28
+    },
+    "0.5-1": {
+     "n": 63,
+     "target1_hits": 27,
+     "win_rate": 0.4286,
+     "ci95": [
+      0.314,
+      0.5514
+     ],
+     "expectancy_usd": -53.3,
+     "profit_factor": 0.791,
+     "avg_r": -0.194,
+     "avg_win_usd": 471.0,
+     "avg_loss_usd": -447.0,
+     "median_planned_rr": 0.78
+    },
+    ">=1": {
+     "n": 116,
+     "target1_hits": 33,
+     "win_rate": 0.2845,
+     "ci95": [
+      0.2103,
+      0.3725
+     ],
+     "expectancy_usd": -33.4,
+     "profit_factor": 0.904,
+     "avg_r": -0.071,
+     "avg_win_usd": 1030.0,
+     "avg_loss_usd": -509.0,
+     "median_planned_rr": 1.85
+    }
    }
   },
   "EXHAUSTION BLOW-OFF FADE (SHORT)": {
@@ -205,6 +346,53 @@
     "avg_win_usd": 1364.0,
     "avg_loss_usd": -765.0,
     "median_planned_rr": 1.23
+   },
+   "by_rr": {
+    "<0.5": {
+     "n": 19,
+     "target1_hits": 11,
+     "win_rate": 0.5789,
+     "ci95": [
+      0.3628,
+      0.7686
+     ],
+     "expectancy_usd": -190.5,
+     "profit_factor": 0.3,
+     "avg_r": -0.184,
+     "avg_win_usd": 141.0,
+     "avg_loss_usd": -646.0,
+     "median_planned_rr": 0.27
+    },
+    "0.5-1": {
+     "n": 69,
+     "target1_hits": 29,
+     "win_rate": 0.4203,
+     "ci95": [
+      0.3111,
+      0.5379
+     ],
+     "expectancy_usd": -49.9,
+     "profit_factor": 0.774,
+     "avg_r": -0.2,
+     "avg_win_usd": 407.0,
+     "avg_loss_usd": -381.0,
+     "median_planned_rr": 0.78
+    },
+    ">=1": {
+     "n": 121,
+     "target1_hits": 43,
+     "win_rate": 0.3554,
+     "ci95": [
+      0.2757,
+      0.4439
+     ],
+     "expectancy_usd": 214.3,
+     "profit_factor": 1.767,
+     "avg_r": 0.086,
+     "avg_win_usd": 1389.0,
+     "avg_loss_usd": -437.0,
+     "median_planned_rr": 1.88
+    }
    }
   },
   "VALUE AREA RANGE ROTATION (FADE EDGES)": {
@@ -251,6 +439,53 @@
     "avg_win_usd": 681.0,
     "avg_loss_usd": -348.0,
     "median_planned_rr": 2.08
+   },
+   "by_rr": {
+    "<0.5": {
+     "n": 7,
+     "target1_hits": 6,
+     "win_rate": 0.8571,
+     "ci95": [
+      0.4869,
+      0.9743
+     ],
+     "expectancy_usd": -8.6,
+     "profit_factor": 0.889,
+     "avg_r": 0.133,
+     "avg_win_usd": 80.0,
+     "avg_loss_usd": -540.0,
+     "median_planned_rr": 0.38
+    },
+    "0.5-1": {
+     "n": 25,
+     "target1_hits": 10,
+     "win_rate": 0.4,
+     "ci95": [
+      0.234,
+      0.5926
+     ],
+     "expectancy_usd": -110.8,
+     "profit_factor": 0.534,
+     "avg_r": -0.228,
+     "avg_win_usd": 317.0,
+     "avg_loss_usd": -396.0,
+     "median_planned_rr": 0.71
+    },
+    ">=1": {
+     "n": 232,
+     "target1_hits": 36,
+     "win_rate": 0.1552,
+     "ci95": [
+      0.1142,
+      0.2073
+     ],
+     "expectancy_usd": -93.9,
+     "profit_factor": 0.484,
+     "avg_r": -0.359,
+     "avg_win_usd": 568.0,
+     "avg_loss_usd": -215.0,
+     "median_planned_rr": 2.22
+    }
    }
   }
  }

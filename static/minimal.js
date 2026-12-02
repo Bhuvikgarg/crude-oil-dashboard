@@ -239,13 +239,17 @@ normalise, then mix in α = 1% of the average weight</span>
   },
   backtestHit: {
     stage: 'evaluate', title: 'Measured win rate',
-    what: 'How often this exact setup actually reached Target 1 before its stop, measured on 2.4 years of history. It replaces the typed-in claim.',
+    what: 'How often trades like this one reached Target 1 before the stop: same setup, similar reward : risk, measured on 2.4 years of history and corrected by every live trade since. It replaces the typed-in claim.',
     how: () => `<p>Every historical signal was simulated as a real trade: it fills only if price reaches the entry, then it is a win if Target 1 comes before the stop. 2 ticks of costs, one trade at a time.</p>
       <span class="formula">win rate = Target 1 hits / filled trades
 95% range: Wilson score interval</span>
-      <p>The grey band is the 95% range: with a few hundred trades the true rate could be a few points either side. It is measured separately on the development period and the lockbox to check that it is stable.</p>
+      <p><b>Matched to this plan.</b> A close Target 1 is hit more often but pays less, so the rate depends on reward : risk. The plan is matched to past trades in its band (below 0.5, 0.5 to 1, 1 or more).</p>
+      <span class="formula">rate = (band wins + live wins + 30 × setup rate) / (band trades + live trades + 30)</span>
+      <p>The 30 is a Beta prior: a band with only a few trades is pulled toward the whole setup's record, so a handful of trades cannot swing it. As trades accumulate, the band's own record takes over.</p>
+      <p><b>Self-correcting.</b> Every plan is followed live with the same rules (fill within 6 bars, Target 1 or stop within 24, 2 ticks of cost). Its outcome is added to the count, saved in <code>state/playbook_live.json</code>.</p>
+      <p>The grey band is the 95% range (Wilson interval). The setup was measured separately on development and lockbox data to check it is stable.</p>
       <p>Made with <code>python -m evaluation.measure_playbook</code>, which writes <code>reports/playbook_measured.json</code>.</p>`,
-    live: () => { const m = D.trade_setup.measured; return m ? `${m.n} trades: <b>${D.trade_setup.win_probability}%</b> (95% range ${pct(m.ci95[0])}–${pct(m.ci95[1])}); development ${pct(m.dev)}, lockbox ${pct(m.lockbox)}; profit factor ${m.profit_factor}; average ${sgn(m.expectancy_usd, 0)} $ per contract.` : 'No measured history for this setup.'; },
+    live: () => { const m = D.trade_setup.measured, x = m && m.matched; if (!m) return 'No measured history for this setup.'; return x ? `This plan (reward : risk ${esc(D.trade_setup.risk_reward)}, band ${esc(x.band_label)}): ${x.band_n} matched trades won ${pct(x.band_win_rate)} and averaged ${sgn(x.band_expectancy_usd, 0)} $. Blended: <b>${D.trade_setup.win_probability}%</b>, ${sgn(x.expectancy_usd, 0)} $ a trade. Whole setup: ${m.n} trades, ${pct(m.win_rate_all)}; development ${pct(m.dev)}, lockbox ${pct(m.lockbox)}. Live trades finished: ${x.live_n}.` : `${m.n} trades: <b>${D.trade_setup.win_probability}%</b>.`; },
     from: ['claimed', 'plan'], to: ['evaluate'],
     check: () => ({ tone: 'mid', html: 'All five setups fall well short of their old claims (by 17 to 44 points). Win rate alone is not the whole story: the blow-off fade wins only 40% but makes +$90 per trade, because its wins are bigger than its losses.' }),
   },
@@ -560,18 +564,25 @@ function render() {
 function renderReality() {
   const t = D && D.trade_setup, m = t && t.measured, bar = $('realBar');
   if (!m) { bar.style.width = '0'; $('realCi').style.width = '0'; $('realVal').textContent = 'n/a'; $('planNote').textContent = 'No measured history for this setup yet.'; return; }
-  const p = t.win_probability;
+  const p = t.win_probability, x = m.matched;
+  const ci = x ? x.ci95 : m.ci95, exp = x ? x.expectancy_usd : m.expectancy_usd;
   bar.style.width = `${p}%`;
-  bar.className = 'bar-fill ' + (m.expectancy_usd > 0 ? 'good' : 'mid');
-  $('realCi').style.left = `${m.ci95[0] * 100}%`;
-  $('realCi').style.width = `${(m.ci95[1] - m.ci95[0]) * 100}%`;
+  bar.className = 'bar-fill ' + (exp > 0 ? 'good' : 'mid');
+  $('realCi').style.left = `${ci[0] * 100}%`;
+  $('realCi').style.width = `${(ci[1] - ci[0]) * 100}%`;
   $('realVal').textContent = `${p.toFixed(1)}%`;
-  const be = (() => { const r = parseFloat(String(t.risk_reward).split(':')[1]); return r ? 100 / (1 + r) : null; })();
-  $('planNote').innerHTML = `Measured on <b>${m.n}</b> past trades: likely between ${pct(m.ci95[0], 0)} and ${pct(m.ci95[1], 0)} (95%). `
-    + `Development ${pct(m.dev, 0)}, lockbox ${pct(m.lockbox, 0)}, so it is stable. `
-    + (m.avg_win_usd != null ? `Wins average +$${Math.round(m.avg_win_usd)}, losses −$${Math.abs(Math.round(m.avg_loss_usd))}, so the average trade made ` : 'Average ')
-    + `<b class="${m.expectancy_usd > 0 ? 'bull' : 'bear'}">${sgn(m.expectancy_usd, 0)} $</b> per contract after costs.`
-    + (be ? ` This plan's reward : risk (${esc(t.risk_reward)}) needs about ${be.toFixed(0)}% wins to break even.` : '');
+  if (!x) {
+    $('planNote').innerHTML = `Measured on <b>${m.n}</b> past trades: likely between ${pct(m.ci95[0], 0)} and ${pct(m.ci95[1], 0)} (95%). Average <b class="${m.expectancy_usd > 0 ? 'bull' : 'bear'}">${sgn(m.expectancy_usd, 0)} $</b> per contract after costs.`;
+    return;
+  }
+  const live = x.live_n ? ` Includes <b>${x.live_n}</b> live trade${x.live_n === 1 ? '' : 's'} (${x.live_wins} won).` : ' No live trade has finished yet; one is followed at a time.';
+  $('planNote').innerHTML =
+    `Matched to past trades of this setup with a similar reward : risk (${esc(x.band_label)}): <b>${x.band_n}</b> trades, won ${pct(x.band_win_rate, 0)}, `
+    + `averaged <b class="${x.band_expectancy_usd > 0 ? 'bull' : 'bear'}">${sgn(x.band_expectancy_usd, 0)} $</b>. `
+    + `Blended with all ${m.n} trades of this setup so a small group cannot swing it: <b>${pct(x.win_rate, 1)}</b> (likely ${pct(ci[0], 0)}–${pct(ci[1], 0)}), about `
+    + `<b class="${x.expectancy_usd > 0 ? 'bull' : 'bear'}">${sgn(x.expectancy_usd, 0)} $</b> a trade after costs.` + live
+    + (x.skip ? ` <b class="bear">Skip this trade:</b> reward : risk ${esc(t.risk_reward)} needs ${pct(x.breakeven_win_rate, 0)} wins at Target 1${x.expectancy_usd < 0 ? ', and trades like it lost money' : ''}.`
+              : ` Reward : risk ${esc(t.risk_reward)} needs ${pct(x.breakeven_win_rate, 0)} wins to break even.`);
 }
 
 function renderEval() {
